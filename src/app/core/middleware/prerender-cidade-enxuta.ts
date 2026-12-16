@@ -25,14 +25,19 @@ export const CAMPOS_IGREJA_FORA_DA_CIDADE = [
 
 /**
  * Campos da missa que a página de cidade não lê. O selo usa `statusConfianca`,
- * `ultimaValidacao` e `fontePrincipal`, que FICAM; estes quatro são textos e notas
+ * `ultimaValidacao` e `fontePrincipal`, que FICAM; estes são textos e notas
  * derivados que só o detalhe, a home e o /missa-agora mostram.
+ *
+ * `descricaoRecorrencia` (16/12/2026): só o detalhe da paróquia a lê; a cidade calcula a
+ * recorrência por `tipoRecorrencia`, `semanasDoMes` e `diaDoMes`, que FICAM. Somava
+ * 110 KB em /missas/sp/sao-paulo, que chegou a 1.815.585 B e parou o build.
  */
 export const CAMPOS_MISSA_FORA_DA_CIDADE = [
   'descricaoConfianca',
   'fonteLabel',
   'nivelConfianca',
   'scoreConfianca',
+  'descricaoRecorrencia',
 ] as const;
 
 /**

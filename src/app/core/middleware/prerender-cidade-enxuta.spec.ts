@@ -141,7 +141,7 @@ describe('enxugarIgrejasCidade', () => {
       expect(campo in alfa).withContext(campo).toBeTrue();
     }
     const mensal = beta.missas[0];
-    for (const campo of ['id', 'diaSemana', 'horario', 'tipoRecorrencia', 'semanasDoMes', 'descricaoRecorrencia', 'statusConfianca', 'ultimaValidacao', 'fontePrincipal']) {
+    for (const campo of ['id', 'diaSemana', 'horario', 'tipoRecorrencia', 'semanasDoMes', 'statusConfianca', 'ultimaValidacao', 'fontePrincipal']) {
       expect(campo in mensal).withContext(campo).toBeTrue();
     }
     expect(beta.missas[1].diaDoMes).toBe(13);
