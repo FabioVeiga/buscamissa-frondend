@@ -5,6 +5,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ARQUIVOS_FIXOS, avaliarMargem, FOLGA_ARQUIVOS, margemNaReversao, MAX_FILES, medirDiretorio, medirFixos, projetarArquivos, tetoParoquias, VARIAVEL_EXCECAO_MARGEM } from './orcamento-arquivos.mjs';
 
+// Teto vigente até 16/12/2026: os casos de builds antigos reproduzem as contas da época.
+const MAX_ANTERIOR = 4200;
+
 test('medirDiretorio conta como o build: um index.html por rota, mais os assets', () => {
   // dist/<app>/browser sintético: 3 assets + 2 páginas de cidade + 3 de paróquia.
   const dir = mkdtempSync(join(tmpdir(), 'dist-'));
@@ -40,43 +43,43 @@ test('build de produção de 12/11 (PR #321): 1.475 paróquias + 2.188 cidades +
 
 test('com 388 fixos e os dados de 12/11, o teto volta a deixar exatamente a folga', () => {
   // Com 387 a seleção pegou 1.475 paróquias e o dist real (388 fixos) ficou com margem 149.
-  assert.equal(tetoParoquias({ cidades: 2188, fixos: 387 }), 1475);
-  assert.equal(avaliarMargem({ arquivos: 4051, env: {} }).ok, false);
-  const teto = tetoParoquias({ cidades: 2188 });
+  assert.equal(tetoParoquias({ cidades: 2188, fixos: 387, maxArquivos: MAX_ANTERIOR }), 1475);
+  assert.equal(avaliarMargem({ arquivos: 4051, env: {}, maxArquivos: MAX_ANTERIOR }).ok, false);
+  const teto = tetoParoquias({ cidades: 2188, maxArquivos: MAX_ANTERIOR });
   assert.equal(teto, 1474);
   const arquivos = projetarArquivos({ cidades: 2188, paroquias: teto });
   assert.equal(arquivos, 4050);
-  assert.deepEqual(avaliarMargem({ arquivos, env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
+  assert.deepEqual(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
 
 test('com 387 fixos e os dados de 11/11, o teto volta a deixar exatamente a folga', () => {
   // Com 386 a seleção pegou 1.476 paróquias e o dist real (387 fixos) ficou com margem 149.
-  assert.equal(tetoParoquias({ cidades: 2188, fixos: 386 }), 1476);
-  assert.equal(avaliarMargem({ arquivos: 4051, env: {} }).ok, false);
-  const teto = tetoParoquias({ cidades: 2188, fixos: 387 });
+  assert.equal(tetoParoquias({ cidades: 2188, fixos: 386, maxArquivos: MAX_ANTERIOR }), 1476);
+  assert.equal(avaliarMargem({ arquivos: 4051, env: {}, maxArquivos: MAX_ANTERIOR }).ok, false);
+  const teto = tetoParoquias({ cidades: 2188, fixos: 387, maxArquivos: MAX_ANTERIOR });
   assert.equal(teto, 1475);
   const arquivos = projetarArquivos({ cidades: 2188, paroquias: teto, fixos: 387 });
-  assert.deepEqual(avaliarMargem({ arquivos, env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
+  assert.deepEqual(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
 
 test('com 386 fixos e os dados de 08/11, o teto volta a deixar exatamente a folga', () => {
   // Com 384 a seleção pegou 1.661 paróquias e o dist real (386 fixos) ficou com margem 148.
-  assert.equal(tetoParoquias({ cidades: 2005, fixos: 384 }), 1661);
-  assert.equal(avaliarMargem({ arquivos: 4052, env: {} }).ok, false);
-  const teto = tetoParoquias({ cidades: 2005, fixos: 386 });
+  assert.equal(tetoParoquias({ cidades: 2005, fixos: 384, maxArquivos: MAX_ANTERIOR }), 1661);
+  assert.equal(avaliarMargem({ arquivos: 4052, env: {}, maxArquivos: MAX_ANTERIOR }).ok, false);
+  const teto = tetoParoquias({ cidades: 2005, fixos: 386, maxArquivos: MAX_ANTERIOR });
   assert.equal(teto, 1659);
   const arquivos = projetarArquivos({ cidades: 2005, paroquias: teto, fixos: 386 });
-  assert.deepEqual(avaliarMargem({ arquivos, env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
+  assert.deepEqual(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
 
 test('com 384 fixos e os dados de 03/11, o teto volta a deixar exatamente a folga', () => {
   // Com 383 a seleção pegou 1.734 paróquias e o dist real (384 fixos) ficou com margem 149.
-  assert.equal(tetoParoquias({ cidades: 1933, fixos: 383 }), 1734);
-  assert.equal(avaliarMargem({ arquivos: 4051, env: {} }).ok, false);
-  const teto = tetoParoquias({ cidades: 1933, fixos: 384 });
+  assert.equal(tetoParoquias({ cidades: 1933, fixos: 383, maxArquivos: MAX_ANTERIOR }), 1734);
+  assert.equal(avaliarMargem({ arquivos: 4051, env: {}, maxArquivos: MAX_ANTERIOR }).ok, false);
+  const teto = tetoParoquias({ cidades: 1933, fixos: 384, maxArquivos: MAX_ANTERIOR });
   assert.equal(teto, 1733);
   const arquivos = projetarArquivos({ cidades: 1933, paroquias: teto, fixos: 384 });
-  assert.deepEqual(avaliarMargem({ arquivos, env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
+  assert.deepEqual(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
 
 test('margem: exatamente 150 passa, 149 falha, acima de MAX_FILES falha', () => {
@@ -124,36 +127,44 @@ test('teto pode ficar sem espaço: zero ou negativo, quem chama decide falhar', 
 
 test('margem real: passa com folga, falha abaixo sem exceção', () => {
   assert.deepEqual(avaliarMargem({ arquivos: MAX_FILES - FOLGA_ARQUIVOS, env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
-  const r = avaliarMargem({ arquivos: 4089, env: {} });
+  const r = avaliarMargem({ arquivos: 4089, env: {}, maxArquivos: MAX_ANTERIOR });
   assert.equal(r.ok, false);
   assert.match(r.motivo, /margem real de 111 arquivos abaixo da folga de 150/);
 });
 
 test('margem real: exceção explícita aceita só margem ≥ mínimo e valor válido', () => {
   const env = (v) => ({ [VARIAVEL_EXCECAO_MARGEM]: v });
-  assert.deepEqual(avaliarMargem({ arquivos: 4089, env: env('100') }), { ok: true, margem: 111, excecao: 100 });
-  assert.match(avaliarMargem({ arquivos: 4089, env: env('120') }).motivo, /abaixo até da exceção/);
+  assert.deepEqual(avaliarMargem({ arquivos: 4089, env: env('100'), maxArquivos: MAX_ANTERIOR }), { ok: true, margem: 111, excecao: 100 });
+  assert.match(avaliarMargem({ arquivos: 4089, env: env('120'), maxArquivos: MAX_ANTERIOR }).motivo, /abaixo até da exceção/);
   for (const ruim of ['abc', '-1', '150', '10.5']) {
-    assert.match(avaliarMargem({ arquivos: 4089, env: env(ruim) }).motivo, /inválido/);
+    assert.match(avaliarMargem({ arquivos: 4089, env: env(ruim), maxArquivos: MAX_ANTERIOR }).motivo, /inválido/);
   }
 });
 
 test('reversão de produção (build V8 de 29/10: 4.050 arquivos, 1.821 paróquias): margem 71', () => {
-  const margem = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1821, paroquiasReversao: 1900 });
+  const margem = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1821, paroquiasReversao: 1900, maxArquivos: MAX_ANTERIOR });
   assert.equal(margem, 71);
   // Mesma conta pelo caminho do guard: o dist da reversão tem 79 páginas a mais.
   const arquivos = 4050 + (1900 - 1821);
-  assert.equal(avaliarMargem({ arquivos, env: {} }).margem, margem);
+  assert.equal(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }).margem, margem);
   // A exceção passa até o valor da margem e falha acima; o 100 do doc antigo falharia.
-  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: '70' } }).ok, true);
-  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: String(margem) } }).ok, true);
-  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: String(margem + 1) } }).ok, false);
-  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: '100' } }).ok, false);
+  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: '70' }, maxArquivos: MAX_ANTERIOR }).ok, true);
+  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: String(margem) }, maxArquivos: MAX_ANTERIOR }).ok, true);
+  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: String(margem + 1) }, maxArquivos: MAX_ANTERIOR }).ok, false);
+  assert.equal(avaliarMargem({ arquivos, env: { [VARIAVEL_EXCECAO_MARGEM]: '100' }, maxArquivos: MAX_ANTERIOR }).ok, false);
 });
 
 test('reversão: cada cidade nova na base tira 1 da margem', () => {
   // Build V8 com +1 cidade: o teto dinâmico corta 1 paróquia e o dist fica do mesmo tamanho.
-  const antes = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1821, paroquiasReversao: 1900 });
-  const depois = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1820, paroquiasReversao: 1900 });
+  const antes = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1821, paroquiasReversao: 1900, maxArquivos: MAX_ANTERIOR });
+  const depois = margemNaReversao({ arquivosV8: 4050, paroquiasV8: 1820, paroquiasReversao: 1900, maxArquivos: MAX_ANTERIOR });
   assert.equal(depois, antes - 1);
+});
+
+test('dados de 16/12/2026 (2.622 cidades): 1.107 obrigatórias não cabiam em 4.200 e cabem no teto atual', () => {
+  assert.equal(tetoParoquias({ cidades: 2622, maxArquivos: MAX_ANTERIOR }), 1040);
+  const teto = tetoParoquias({ cidades: 2622 });
+  assert.equal(teto, 1390);
+  assert.ok(teto >= 1107);
+  assert.equal(projetarArquivos({ cidades: 2622, paroquias: teto }), 4400);
 });

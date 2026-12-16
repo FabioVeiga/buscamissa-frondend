@@ -57,6 +57,7 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 //
 //   3.276 arquivos →  95 s  · deploy OK                                (31/08)
 //   3.276 arquivos →  93 s  · deploy OK                                (02/09)
+//   4.050 arquivos → 107 s  · deploy OK                                (19/11)
 //   6.050 arquivos → 298,8 s · "Failure during content distribution"   (14/08)
 //
 // Inclinação entre os pontos conhecidos: (298,8 − 94) / (6.050 − 3.276) ≈ 0,074 s por
@@ -69,7 +70,7 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 //
 // TETO_DISTRIBUICAO_S = 200 s deixa 100 s de margem contra o timeout de 300 s, o que
 // absorve um Azure bem mais lento que o medido. Pelo modelo, 200 s equivalem a ~4.700
-// arquivos; MAX_FILES = 4.200 fica abaixo disso de propósito, para o teto de arquivos
+// arquivos; MAX_FILES = 4.550 fica abaixo disso de propósito, para o teto de arquivos
 // barrar primeiro e a decisão de crescer voltar a passar por uma medição nova.
 //
 // ATENÇÃO ao subir estes números: só com medição nova, do tempo real de distribuição nos
@@ -81,7 +82,7 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 const SEGUNDOS_POR_ARQUIVO = 0.074;
 const TETO_DISTRIBUICAO_S = 200;
 // Rede de segurança contra geração em massa acidental (um getPrerenderParams sem filtro),
-// independente da estimativa de tempo. 4.200 arquivos projetam ~162 s — 81% do teto.
+// independente da estimativa de tempo. 4.550 arquivos projetam ~188 s — 94% do teto.
 // MAX_FILES mora em lib/orcamento-arquivos.mjs: o teto dinâmico de paróquias do
 // prerender usa o mesmo número para não gerar mais páginas do que este guard aceita.
 
