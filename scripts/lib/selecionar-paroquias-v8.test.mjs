@@ -125,11 +125,11 @@ test('teto dinâmico: projeção de arquivos fica exatamente na folga', () => {
     const teto = tetoParoquias({ cidades });
     assert.equal(projetarArquivos({ cidades, paroquias: teto }), MAX_FILES - FOLGA_ARQUIVOS);
   }
-  assert.equal(tetoParoquias({ cidades: 1806, fixos: 383 }), 1861); // fixos de 26/10
-  assert.equal(tetoParoquias({ cidades: 1806, fixos: 384 }), 1860); // fixos de 03/11
-  assert.equal(tetoParoquias({ cidades: 1806, fixos: 386 }), 1858); // fixos de 08/11
-  assert.equal(tetoParoquias({ cidades: 1806, fixos: 387 }), 1857); // fixos de 11/11
-  assert.equal(tetoParoquias({ cidades: 1806 }), 1856); // fixos de 12/11 (388)
+  assert.equal(tetoParoquias({ cidades: 1806, fixos: 383, maxArquivos: 4200 }), 1861); // fixos de 26/10 (teto de arquivos da época: 4.200)
+  assert.equal(tetoParoquias({ cidades: 1806, fixos: 384, maxArquivos: 4200 }), 1860); // fixos de 03/11
+  assert.equal(tetoParoquias({ cidades: 1806, fixos: 386, maxArquivos: 4200 }), 1858); // fixos de 08/11
+  assert.equal(tetoParoquias({ cidades: 1806, fixos: 387, maxArquivos: 4200 }), 1857); // fixos de 11/11
+  assert.equal(tetoParoquias({ cidades: 1806, maxArquivos: 4200 }), 1856); // fixos de 12/11 (388)
 });
 
 test('cidades sintéticas sem demanda não ocupam piso nem tiram protegidas', () => {
