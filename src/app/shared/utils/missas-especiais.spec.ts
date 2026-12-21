@@ -1,5 +1,5 @@
 import {
-  EVENTO_NATAL, dataConsultavel, dataIsoDoEvento, dataPadrao, descricaoTipoIgreja, eventoAtivo, missasEspeciaisNaData,
+  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, descricaoTipoIgreja, eventoAtivo, missasEspeciaisNaData,
 } from './missas-especiais';
 
 const d = (s: string) => new Date(`${s}T12:00:00`);
@@ -30,6 +30,13 @@ describe('missas-especiais', () => {
     expect(dataConsultavel('2026-12-24', agora)).toBeFalse();
     expect(dataConsultavel('2026-12-31', agora)).toBeTrue();
     expect(dataPadrao(EVENTO_NATAL, agora).chave).toBe('12-31');
+  });
+
+  it('01/01 em 01/12 é futura (não encerrada); 24/12 em 26/12 é passada', () => {
+    expect(situacaoData('2027-01-01', d('2026-12-01'))).toBe('futura');
+    expect(situacaoData('2027-01-01', d('2026-12-02'))).toBe('disponivel');
+    expect(situacaoData('2026-12-24', d('2026-12-26'))).toBe('passada');
+    expect(situacaoData('2026-12-24', d('2026-12-24'))).toBe('disponivel');
   });
 
   it('só missas de data específica naquela data, por horário', () => {

@@ -22,11 +22,12 @@ describe('MissasEspeciaisComponent', () => {
   let search: jasmine.Spy;
   let resposta: any[];
   let query: Record<string, string>;
+  let respostaPorPagina: ((f: any) => any) | null;
 
   function criar(agora = new Date('2026-12-21T12:00:00')) {
     jasmine.clock().install();
     jasmine.clock().mockDate(agora);
-    search = jasmine.createSpy('searchByFilters').and.callFake(() => of({ data: { items: resposta } }));
+    search = jasmine.createSpy('searchByFilters').and.callFake((f: any) => of(respostaPorPagina ? respostaPorPagina(f) : { data: { items: resposta } }));
     TestBed.configureTestingModule({
       imports: [MissasEspeciaisComponent],
       providers: [
@@ -45,7 +46,7 @@ describe('MissasEspeciaisComponent', () => {
     return f;
   }
 
-  beforeEach(() => { resposta = []; query = {}; });
+  beforeEach(() => { resposta = []; query = {}; respostaPorPagina = null; });
   afterEach(() => jasmine.clock().uninstall());
 
   it('pede à API só especiais na data, para as quatro datas', () => {
@@ -122,11 +123,62 @@ describe('MissasEspeciaisComponent', () => {
     expect(c.itens[0].subtitulo).toBe('Capela · ligada a Paróquia São José');
   });
 
-  it('depois do período: data passada não chama a API', () => {
+  it('data passada (24/12 visto em 26/12) é encerrada e não chama a API', () => {
     query = { uf: 'SP', data: '12-24' };
-    const c = criar(new Date('2027-01-03T12:00:00')).componentInstance;
+    const c = criar(new Date('2026-12-26T12:00:00')).componentInstance;
     expect(c.estado).toBe('encerrada');
     expect(search).not.toHaveBeenCalled();
+  });
+
+  it('depois do período (03/01) a página já aponta para o Natal seguinte, ainda futuro', () => {
+    query = { uf: 'SP', data: '12-24' };
+    const c = criar(new Date('2027-01-03T12:00:00')).componentInstance;
+    expect(c.isoSel).toBe('2027-12-24');
+    expect(c.estado).toBe('futura');
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('01/01 antes de estar consultável é futura, não encerrada, e não chama a API', () => {
+    query = { uf: 'SP', data: '01-01' };
+    const f = criar(new Date('2026-12-01T12:00:00'));
+    expect(f.componentInstance.estado).toBe('futura');
+    expect(f.componentInstance.dataPassou(f.componentInstance.evento.datas[3])).toBeFalse();
+    expect(f.nativeElement.textContent).toContain('ainda não estão disponíveis');
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('mais de 50 resultados: mostra o total e carrega a próxima página', () => {
+    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24' };
+    const especial = [{ tipoRecorrencia: 3, data: '2026-12-24', horario: '20:00:00' }];
+    respostaPorPagina = (f: any) => {
+      const pag = f['Paginacao.PageIndex'];
+      const n = pag === 1 ? 50 : 10;
+      return { data: { totalItems: 60, items: Array.from({ length: n }, (_, i) => igreja(pag * 100 + i, `I${i}`, especial)) } };
+    };
+    const f = criar();
+    const c = f.componentInstance;
+    expect(c.itens.length).toBe(50);
+    expect(c.temMais).toBeTrue();
+    expect(f.nativeElement.textContent).toContain('mostrando 50 de 60');
+    c.carregarMais();
+    expect(search.calls.mostRecent().args[0]['Paginacao.PageIndex']).toBe(2);
+    expect(c.itens.length).toBe(60);
+    expect(c.temMais).toBeFalse();
+  });
+
+  it('perto de mim: não pagina além do raio (ordem por distância)', () => {
+    query = { uf: 'SP', data: '12-24' };
+    const especial = [{ tipoRecorrencia: 3, data: '2026-12-24', horario: '20:00:00' }];
+    const longe = { endereco: { uf: 'SP', localidade: 'Campinas', cidadeSlug: 'campinas', bairro: 'C', latitude: -22.9, longitude: -47.06 } };
+    respostaPorPagina = () => ({ data: { totalItems: 80, items: [
+      ...Array.from({ length: 49 }, (_, i) => igreja(i + 1, `P${i}`, especial)), igreja(99, 'Longe', especial, longe)] } });
+    const c = criar().componentInstance;
+    c.modo = 'perto'; c.lat = SP.lat; c.lng = SP.lng;
+    c.buscar();
+    expect(search.calls.mostRecent().args[0].Ordenacao).toBe(2);
+    expect(c.itens.length).toBe(49);
+    expect(c.foraDoRaio).toBe(1);
+    expect(c.temMais).toBeFalse();
   });
 
   it('em 26/12 a data padrão já é 31/12', () => {

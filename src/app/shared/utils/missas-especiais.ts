@@ -78,6 +78,17 @@ export function dataConsultavel(iso: string, agora: Date): boolean {
   return iso >= hoje && iso <= isoLocal(limite);
 }
 
+/**
+ * Situação de uma data do evento: já passou, consultável agora, ou futura além do
+ * limite de consulta da API (hoje + 30 dias). Futura não é "encerrada".
+ */
+export type SituacaoData = 'passada' | 'disponivel' | 'futura';
+
+export function situacaoData(iso: string, agora: Date): SituacaoData {
+  if (iso < isoLocal(agora)) return 'passada';
+  return dataConsultavel(iso, agora) ? 'disponivel' : 'futura';
+}
+
 /** Primeira data do evento ainda consultável (ou a primeira, se nenhuma for). */
 export function dataPadrao(evento: EventoEspecial, agora: Date): DataEvento {
   return evento.datas.find(d => dataConsultavel(dataIsoDoEvento(evento, d.chave, agora), agora)) ?? evento.datas[0];

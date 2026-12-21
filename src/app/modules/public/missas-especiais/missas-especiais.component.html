@@ -76,6 +76,12 @@
           <p>Para os horários de sempre, use a <a routerLink="/">busca de Missas</a>.</p>
         </div>
       }
+      @case ('futura') {
+        <div class="me__vazio">
+          <p><strong>Os horários de {{ dataSel.rotuloCurto }} ainda não estão disponíveis para consulta.</strong></p>
+          <p>Eles aparecem aqui a partir de 30 dias antes da celebração. Enquanto isso, veja as outras datas acima.</p>
+        </div>
+      }
       @case ('vazio') {
         <div class="me__vazio">
           <p><strong>Ainda não temos celebrações confirmadas para {{ dataSel.rotuloCurto }}
@@ -92,6 +98,7 @@
         <p class="me__contagem">
           {{ itens.length }} {{ itens.length === 1 ? 'igreja com celebração confirmada' : 'igrejas com celebrações confirmadas' }}
           @if (modo === 'perto') { até {{ raioKm }} km } @else { em {{ cidade || nomeUf() }} }
+          @if (temMais) { <span class="me__parcial">· mostrando {{ recebidasApi }} de {{ totalApi }} encontradas</span> }
         </p>
         <div class="me__lista">
           @for (it of itens; track it.igreja.id) {
@@ -106,6 +113,12 @@
               [userLng]="modo === 'perto' ? lng : null" />
           }
         </div>
+        @if (temMais) {
+          <button type="button" class="me__btn me__btn--sec me__mais" [disabled]="carregandoMais" (click)="carregarMais()">
+            @if (carregandoMais) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Carregando… }
+            @else { Carregar mais igrejas ({{ totalApi - recebidasApi }} restantes) }
+          </button>
+        }
       }
     }
   </div>

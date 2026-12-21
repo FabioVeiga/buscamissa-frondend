@@ -12,16 +12,17 @@ import { ProximaMissaCard } from '../../../shared/utils/proxima-missa-card.utils
 import { formatarHora } from '../../../shared/utils/recorrencia-missa';
 import { normalizarTexto } from '../../../shared/utils/busca.utils';
 import {
-  DataEvento, EVENTO_NATAL, EventoEspecial, dataConsultavel, dataIsoDoEvento, dataPadrao,
-  descricaoTipoIgreja, missasEspeciaisNaData,
+  DataEvento, EVENTO_NATAL, EventoEspecial, dataIsoDoEvento, dataPadrao,
+  descricaoTipoIgreja, missasEspeciaisNaData, situacaoData, SituacaoData,
 } from '../../../shared/utils/missas-especiais';
 
 /** Acima disso, uma igreja não é "perto de você" (regra: não mostrar outra cidade como próxima). */
 export const RAIO_PERTO_KM = 30;
+/** Máximo aceito pela API (PaginacaoRequest.MaxPageSize). Mais que isso: botão "Carregar mais". */
 const PAGE_SIZE = 50;
 
 type Modo = 'perto' | 'cidade';
-type Estado = 'inicial' | 'carregando' | 'ok' | 'vazio' | 'erro' | 'encerrada' | 'localizando';
+type Estado = 'inicial' | 'carregando' | 'ok' | 'vazio' | 'erro' | 'encerrada' | 'futura' | 'localizando';
 
 interface Item {
   igreja: any;
@@ -61,6 +62,13 @@ export class MissasEspeciaisComponent implements OnInit {
   itens: Item[] = [];
   /** Igrejas com missa especial, mas fora do raio (modo perto). */
   foraDoRaio = 0;
+  /** Total de igrejas que a API encontrou (totalItems) e quantas já vieram. */
+  totalApi = 0;
+  recebidasApi = 0;
+  private _pagina = 1;
+  /** Modo perto: a última igreja recebida (ordem por distância) já passou do raio. */
+  private _alemDoRaio = false;
+  carregandoMais = false;
 
   ufs: { label: string; value: string }[] = STATES
     .map(s => ({ label: s.nome, value: s.sigla }))
@@ -98,10 +106,20 @@ export class MissasEspeciaisComponent implements OnInit {
   }
 
   get isoSel(): string { return dataIsoDoEvento(this.evento, this.dataSel.chave, this.agora); }
-  get encerrada(): boolean { return !dataConsultavel(this.isoSel, this.agora); }
+  get situacaoSel(): SituacaoData { return situacaoData(this.isoSel, this.agora); }
+  /** Estado sem consulta para a data escolhida (passada ou ainda fora do limite da API), ou null. */
+  get estadoSemConsulta(): Estado | null {
+    const s = this.situacaoSel;
+    return s === 'passada' ? 'encerrada' : s === 'futura' ? 'futura' : null;
+  }
 
   dataPassou(d: DataEvento): boolean {
-    return !dataConsultavel(dataIsoDoEvento(this.evento, d.chave, this.agora), this.agora);
+    return situacaoData(dataIsoDoEvento(this.evento, d.chave, this.agora), this.agora) === 'passada';
+  }
+
+  /** Há mais igrejas na API que ainda podem entrar na lista? */
+  get temMais(): boolean {
+    return this.recebidasApi < this.totalApi && !(this.modo === 'perto' && this._alemDoRaio);
   }
 
   tituloData(d: DataEvento): string {
@@ -115,7 +133,7 @@ export class MissasEspeciaisComponent implements OnInit {
     this._sincronizarUrl();
     if (this.modo === 'perto' && this.lat != null) this.buscar();
     else if (this.modo === 'cidade' && this.uf) this.buscar();
-    else this.estado = this.encerrada ? 'encerrada' : 'inicial';
+    else this.estado = this.estadoSemConsulta ?? 'inicial';
   }
 
   escolherModo(m: Modo): void {
@@ -162,43 +180,67 @@ export class MissasEspeciaisComponent implements OnInit {
 
   buscar(): void {
     this._sincronizarUrl();
-    if (this.encerrada) { this.estado = 'encerrada'; this.itens = []; return; }
+    const semConsulta = this.estadoSemConsulta;
+    if (semConsulta) { this.estado = semConsulta; this.itens = []; return; }
     if (!this.uf) { this.estado = 'inicial'; return; }
+    this.itens = [];
+    this.foraDoRaio = 0;
+    this.totalApi = 0;
+    this.recebidasApi = 0;
+    this._alemDoRaio = false;
+    this._pagina = 1;
+    this.estado = 'carregando';
+    this._carregarPagina(++this._geracao);
+  }
+
+  /** Próxima página da mesma busca (botão "Carregar mais"). */
+  carregarMais(): void {
+    if (!this.temMais || this.carregandoMais) return;
+    this._pagina++;
+    this.carregandoMais = true;
+    this._carregarPagina(this._geracao);
+  }
+
+  private _carregarPagina(geracao: number): void {
     const perto = this.modo === 'perto' && this.lat != null && this.lng != null;
     const iso = this.isoSel;
-    const geracao = ++this._geracao;
-    this.estado = 'carregando';
     this._church.searchByFilters({
-      Uf: this.uf,
+      Uf: this.uf!,
       Localidade: perto ? undefined : this.cidade ?? undefined,
       Data: iso,
       SomenteEspeciais: true,
       Ordenacao: perto ? 2 : 0,
       Lat: perto ? this.lat! : undefined,
       Lng: perto ? this.lng! : undefined,
-      'Paginacao.PageIndex': 1,
+      'Paginacao.PageIndex': this._pagina,
       'Paginacao.PageSize': PAGE_SIZE,
     } as any).subscribe({
       next: (res: any) => {
         if (geracao !== this._geracao) return;
         const igrejas: any[] = res?.data?.items ?? [];
+        this.totalApi = res?.data?.totalItems ?? igrejas.length;
+        this.recebidasApi += igrejas.length;
+        // Página vazia antes do total: não insistir (evita botão sem fim).
+        if (!igrejas.length) this.totalApi = this.recebidasApi;
         let itens = igrejas.map(ig => this._montar(ig, iso)).filter((x): x is Item => !!x);
-        this.foraDoRaio = 0;
         if (perto) {
-          const dentro = itens.filter(x => {
-            const km = distanciaKm(this.lat!, this.lng!, x.igreja.endereco?.latitude, x.igreja.endereco?.longitude);
-            return km != null && km <= RAIO_PERTO_KM;
-          });
-          this.foraDoRaio = itens.length - dentro.length;
+          const comKm = itens.map(x => ({ x, km: distanciaKm(this.lat!, this.lng!, x.igreja.endereco?.latitude, x.igreja.endereco?.longitude) }));
+          const dentro = comKm.filter(c => c.km != null && c.km <= RAIO_PERTO_KM).map(c => c.x);
+          this.foraDoRaio += itens.length - dentro.length;
+          // A API ordena por distância: se a última da página já está fora do raio, as próximas também.
+          const ultimaKm = comKm.length ? comKm[comKm.length - 1].km : null;
+          this._alemDoRaio = ultimaKm != null && ultimaKm > RAIO_PERTO_KM;
           itens = dentro;
         }
-        this.itens = itens;
-        this.estado = itens.length ? 'ok' : 'vazio';
+        this.itens = [...this.itens, ...itens];
+        this.carregandoMais = false;
+        this.estado = this.itens.length ? 'ok' : (this.temMais ? 'ok' : 'vazio');
         this._cdr.markForCheck();
       },
       error: () => {
         if (geracao !== this._geracao) return;
-        this.estado = 'erro';
+        this.carregandoMais = false;
+        if (this.itens.length) { this._pagina--; } else { this.estado = 'erro'; }
         this._cdr.markForCheck();
       },
     });
