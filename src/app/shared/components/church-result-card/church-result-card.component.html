@@ -3,7 +3,7 @@
   <!-- Coluna esquerda: horário -->
   <div class="city-card__time-col">
     <ng-container *ngIf="proxima.missa as pm; else semHorario">
-      <span class="city-card__rotulo">Próxima missa</span>
+      <span class="city-card__rotulo">{{ rotulo }}</span>
       <span class="city-card__hora">{{ formatarHorario(pm.horario) }}</span>
       <span class="city-card__dia" [class.city-card__dia--hoje]="ehHoje">
         {{ diaLabel }}
@@ -50,6 +50,8 @@
         </button>
       </div>
     </div>
+
+    <p *ngIf="subtitulo" class="city-card__subtitulo">{{ subtitulo }}</p>
 
     <div class="city-card__meta">
       <span *ngIf="igreja.endereco?.logradouro" class="city-card__logradouro">

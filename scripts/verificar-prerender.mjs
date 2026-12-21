@@ -282,6 +282,36 @@ if (!arqMissaAgora || !existsSync(arqMissaAgora)) {
   }
 }
 
+// ── Missas especiais: `/missas-especiais/natal` ─────────────────────────────
+//
+// Está no sitemap (gerar-sitemap.mjs), então precisa existir no dist com SEO próprio.
+// Os dados carregam no navegador; o prerender é só a casca (h1, datas, texto fixo).
+{
+  const dirEspeciais = acharPastaSecao(distBase, 'missas-especiais');
+  const arq = dirEspeciais ? join(dirEspeciais, 'natal', 'index.html') : null;
+  if (!arq || !existsSync(arq)) {
+    algumFalhou = true;
+    console.error('\n❌ [especiais] "/missas-especiais/natal" NÃO foi prerenderizada — index.html ausente do dist.');
+    console.error('   Ela está no sitemap: verifique o RenderMode.Prerender em src/app/app.routes.server.ts.');
+  } else {
+    const html = readFileSync(arq, 'utf-8');
+    const titulo = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '';
+    const canonical = html.match(/rel="canonical"\s+href="([^"]*)"/)?.[1] ?? '';
+    const falhas = [];
+    if (!titulo || titulo === 'BuscaMissa | Encontre ou cadastre missas') falhas.push(`<title> ausente ou genérico: "${titulo}"`);
+    if (canonical !== 'https://buscamissa.com.br/missas-especiais/natal') falhas.push(`canonical errado ou ausente: "${canonical}"`);
+    if (!/<h1[\s>]/.test(html)) falhas.push('<h1> ausente');
+    algoVerificado = true;
+    if (falhas.length === 0) {
+      console.log('[especiais] "/missas-especiais/natal": OK — title, canonical e h1.');
+    } else {
+      algumFalhou = true;
+      console.error('\n❌ [especiais] "/missas-especiais/natal" foi gerada sem o SEO esperado:');
+      for (const f of falhas) console.error(`     - ${f}`);
+    }
+  }
+}
+
 // `/estados` degrada para uma lista ESTÁTICA das 27 UFs quando a API falha (ver
 // `aplicarFallbackEstatico` em estados.component.ts). Isso não aciona o marcador de
 // erro — a página parece perfeita — mas assa links para UFs que podem não ter hub

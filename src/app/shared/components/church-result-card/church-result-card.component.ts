@@ -55,6 +55,12 @@ export class ChurchResultCardComponent implements OnInit {
 
   /** Destaca o card como "melhor opção". */
   @Input() destaque = false;
+  /** Rótulo acima do horário (padrão "Próxima missa"; ex.: "Véspera de Natal"). */
+  @Input() rotulo = "Próxima missa";
+  /** Linha abaixo do nome (ex.: "Capela · ligada a Paróquia X"). */
+  @Input() subtitulo = "";
+  /** Esconde "Missa: domingo, quarta..." (dias regulares) — na página de Missas especiais. */
+  @Input() ocultarDiasMissa = false;
   @Input() showBadgeDestaque = false;
 
   @Output() churchClick = new EventEmitter<any>();
@@ -129,6 +135,7 @@ export class ChurchResultCardComponent implements OnInit {
 
   /** Só dias de missa semanal; some quando repetiria o único dia já mostrado no horário. */
   diasMissa(): string {
+    if (this.ocultarDiasMissa) return "";
     const dias = diasSemanaisDeMissa(this.igreja?.missas ?? []);
     if (dias.length === 1 && this.proxima.inicio?.getDay() === dias[0]) return "";
     return dias.map(d => this.diaNome(d)).join(", ");
