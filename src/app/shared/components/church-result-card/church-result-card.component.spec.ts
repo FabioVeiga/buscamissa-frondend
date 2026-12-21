@@ -93,4 +93,12 @@ describe('ChurchResultCardComponent', () => {
     expect(el.querySelector('.city-card__dia')?.textContent).toContain('Hoje · Segunda');
     expect(el.querySelector('.city-card__dia-missa')).toBeNull();
   });
+
+  it('ocultarSelo esconde o selo de confiança', () => {
+    const el = montar([semanal(1, '19:00')]);
+    expect(el.querySelector('app-confidence-badge')).not.toBeNull();
+    fixture.componentRef.setInput('ocultarSelo', true);
+    fixture.detectChanges();
+    expect(el.querySelector('app-confidence-badge')).toBeNull();
+  });
 });
