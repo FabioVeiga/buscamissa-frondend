@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { MissasEspeciaisComponent, RAIO_PERTO_KM } from './missas-especiais.component';
@@ -27,7 +27,10 @@ describe('MissasEspeciaisComponent', () => {
   function criar(agora = new Date('2026-12-21T12:00:00')) {
     jasmine.clock().install();
     jasmine.clock().mockDate(agora);
-    search = jasmine.createSpy('searchByFilters').and.callFake((f: any) => of(respostaPorPagina ? respostaPorPagina(f) : { data: { items: resposta } }));
+    search = jasmine.createSpy('searchByFilters').and.callFake((f: any) => {
+      try { return of(respostaPorPagina ? respostaPorPagina(f) : { data: { items: resposta } }); }
+      catch (e) { return throwError(() => e); }
+    });
     TestBed.configureTestingModule({
       imports: [MissasEspeciaisComponent],
       providers: [
@@ -113,6 +116,20 @@ describe('MissasEspeciaisComponent', () => {
     const f = criar();
     expect(f.componentInstance.estado).toBe('vazio');
     expect(f.nativeElement.textContent).toContain('está sendo atualizada');
+  });
+
+  it('404 da API (sem resultado) vira estado vazio, não erro', () => {
+    query = { uf: 'SP', data: '12-24' };
+    respostaPorPagina = () => { throw { status: 404 }; };
+    const f = criar();
+    expect(f.componentInstance.estado).toBe('vazio');
+  });
+
+  it('falha de rede vira estado de erro', () => {
+    query = { uf: 'SP', data: '12-24' };
+    respostaPorPagina = () => { throw { status: 0 }; };
+    const f = criar();
+    expect(f.componentInstance.estado).toBe('erro');
   });
 
   it('capela aparece como capela ligada à matriz', () => {

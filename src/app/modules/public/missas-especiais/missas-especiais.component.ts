@@ -237,10 +237,14 @@ export class MissasEspeciaisComponent implements OnInit {
         this.estado = this.itens.length ? 'ok' : (this.temMais ? 'ok' : 'vazio');
         this._cdr.markForCheck();
       },
-      error: () => {
+      error: (err: any) => {
         if (geracao !== this._geracao) return;
         this.carregandoMais = false;
-        if (this.itens.length) { this._pagina--; } else { this.estado = 'erro'; }
+        // buscar-por-filtro responde 404 quando não há resultado: é lista vazia, não falha.
+        if (err?.status === 404) {
+          this.totalApi = this.recebidasApi;
+          this.estado = this.itens.length ? 'ok' : 'vazio';
+        } else if (this.itens.length) { this._pagina--; } else { this.estado = 'erro'; }
         this._cdr.markForCheck();
       },
     });
