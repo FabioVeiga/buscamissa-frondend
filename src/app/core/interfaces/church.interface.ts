@@ -8,6 +8,10 @@ export interface FilterSearchChurch {
   DiaDaSemana?: number;
   Horario?: string;
   HorarioFim?: string;
+  /** Data da missa (yyyy-MM-dd): ontem até hoje + 30 dias. */
+  Data?: string;
+  /** Com Data: só missas de data específica (Natal, Ano-Novo...). */
+  SomenteEspeciais?: boolean;
   /** OrdenacaoBuscaEnum da API: 0 = nome A→Z (padrão), 1 = Z→A, 2 = proximidade (exige Lat e Lng). */
   Ordenacao?: number;
   Lat?: number;

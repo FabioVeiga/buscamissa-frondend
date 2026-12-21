@@ -74,6 +74,7 @@ interface AddressData {
   };
 }
 
+import { EVENTOS_ESPECIAIS, EventoEspecial, eventoAtivo } from '../../../shared/utils/missas-especiais';
 @Component({
   selector: "app-home",
   standalone: true,
@@ -558,6 +559,8 @@ export class HomeComponent {
    */
   /** protected (não private): o template usa para não prerenderizar blocos client-only. */
   protected _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  /** Evento especial em temporada (faixa abaixo do card de busca), ou null. */
+  protected faixaEspecial: EventoEspecial | null = EVENTOS_ESPECIAIS.find(e => eventoAtivo(e, new Date())) ?? null;
   private _ngZone = inject(NgZone);
 
   setSearchTab(tab: 'cidade' | 'local'): void {

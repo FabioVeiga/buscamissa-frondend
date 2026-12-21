@@ -1,0 +1,123 @@
+<section class="me">
+  <header class="me__topo">
+    <a routerLink="/" class="me__voltar"><i class="pi pi-arrow-left" aria-hidden="true"></i> Início</a>
+    <h1 class="me__titulo">{{ evento.titulo }}</h1>
+    <p class="me__sub">Encontre onde e quando haverá Missa nas datas do Natal e do Ano-Novo.</p>
+  </header>
+
+  <!-- Datas: chips roláveis no mobile -->
+  <div class="me__datas" role="radiogroup" aria-label="Data da celebração">
+    @for (d of evento.datas; track d.chave) {
+      <button type="button" role="radio" class="me__data"
+              [class.me__data--ativa]="d.chave === dataSel.chave"
+              [class.me__data--passou]="isBrowser && dataPassou(d)"
+              [attr.aria-checked]="d.chave === dataSel.chave"
+              (click)="escolherData(d)">
+        <span class="me__data-dia">{{ d.rotuloCurto }}</span>
+        <span class="me__data-nome">{{ d.titulo }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- Onde -->
+  <div class="me__onde">
+    <div class="me__modos" role="tablist" aria-label="Onde procurar">
+      <button type="button" role="tab" class="me__modo" [class.me__modo--ativo]="modo === 'perto'"
+              [attr.aria-selected]="modo === 'perto'" (click)="escolherModo('perto')">
+        <i class="pi pi-map-marker" aria-hidden="true"></i> Perto de mim
+      </button>
+      <button type="button" role="tab" class="me__modo" [class.me__modo--ativo]="modo === 'cidade'"
+              [attr.aria-selected]="modo === 'cidade'" (click)="escolherModo('cidade')">
+        <i class="pi pi-building" aria-hidden="true"></i> Escolher cidade
+      </button>
+    </div>
+
+    @if (modo === 'cidade') {
+      <div class="me__campos">
+        <p-select [options]="ufs" [(ngModel)]="uf" (onChange)="onUf()" [filter]="true" filterBy="label"
+                  placeholder="Estado" class="w-full" appendTo="body" ariaLabel="Estado" />
+        <p-select [options]="cidades" [(ngModel)]="cidade" (onChange)="onCidade()" [filter]="true" filterBy="label"
+                  [disabled]="!uf" [showClear]="!!cidade" placeholder="Cidade (todas)" class="w-full"
+                  appendTo="body" ariaLabel="Cidade" />
+      </div>
+    }
+    @if (mensagemGeo) {
+      <p class="me__aviso" role="alert"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ mensagemGeo }}</p>
+    }
+  </div>
+
+  @if (isBrowser) {
+    <h2 class="me__titulo-data">
+      {{ dataSel.titulo }} <span>· {{ tituloData(dataSel) }}</span>
+    </h2>
+  }
+
+  <!-- Estados -->
+  <div class="me__resultado" aria-live="polite">
+    @switch (estado) {
+      @case ('inicial') {
+        <p class="me__vazio">Use sua localização ou escolha o estado para ver as celebrações.</p>
+      }
+      @case ('localizando') {
+        <p class="me__carregando"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Localizando você…</p>
+      }
+      @case ('carregando') {
+        <p class="me__carregando"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Buscando celebrações…</p>
+      }
+      @case ('erro') {
+        <div class="me__vazio">
+          <p>Não foi possível carregar as celebrações agora.</p>
+          <button type="button" class="me__btn" (click)="buscar()">Tentar novamente</button>
+        </div>
+      }
+      @case ('encerrada') {
+        <div class="me__vazio">
+          <p><strong>A data {{ dataSel.rotuloCurto }} já passou.</strong></p>
+          <p>Para os horários de sempre, use a <a routerLink="/">busca de Missas</a>.</p>
+        </div>
+      }
+      @case ('vazio') {
+        <div class="me__vazio">
+          <p><strong>Ainda não temos celebrações confirmadas para {{ dataSel.rotuloCurto }}
+            @if (modo === 'perto') { num raio de {{ raioKm }} km de você. } @else { em {{ cidade || nomeUf() }}. }</strong></p>
+          @if (foraDoRaio > 0) {
+            <p>Há {{ foraDoRaio }} {{ foraDoRaio === 1 ? 'igreja' : 'igrejas' }} com celebração em {{ nomeUf() }}, mas a mais de {{ raioKm }} km.
+              <button type="button" class="me__link" (click)="modo = 'cidade'; buscar()">Ver no estado</button></p>
+          }
+          <p>A programação está sendo atualizada. Confira também os horários na página da sua paróquia
+            ou na <a routerLink="/">busca de Missas</a>.</p>
+        </div>
+      }
+      @case ('ok') {
+        <p class="me__contagem">
+          {{ itens.length }} {{ itens.length === 1 ? 'igreja com celebração confirmada' : 'igrejas com celebrações confirmadas' }}
+          @if (modo === 'perto') { até {{ raioKm }} km } @else { em {{ cidade || nomeUf() }} }
+        </p>
+        <div class="me__lista">
+          @for (it of itens; track it.igreja.id) {
+            <app-church-result-card
+              [igreja]="it.igreja"
+              [proxima]="it.proxima"
+              [agora]="agora"
+              [rotulo]="it.rotulo"
+              [subtitulo]="it.subtitulo"
+              [ocultarDiasMissa]="true"
+              [userLat]="modo === 'perto' ? lat : null"
+              [userLng]="modo === 'perto' ? lng : null" />
+          }
+        </div>
+      }
+    }
+  </div>
+
+  <aside class="me__nota">
+    <p><i class="pi pi-info-circle" aria-hidden="true"></i>
+      Mostramos só celebrações especiais já confirmadas por paróquias, dioceses ou fontes oficiais.
+      A lista não inclui todas as igrejas e está sendo atualizada. Na dúvida, confirme com a paróquia.</p>
+    @if (isBrowser) {
+      <button type="button" class="me__btn me__btn--sec" (click)="compartilhar()">
+        <i class="pi pi-share-alt" aria-hidden="true"></i> {{ copiado ? 'Link copiado' : 'Compartilhar esta busca' }}
+      </button>
+    }
+  </aside>
+</section>
