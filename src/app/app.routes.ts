@@ -206,6 +206,20 @@ export const routes: Routes = [
             (m) => m.GuiaResponsavelComponent
           ),
       },
+      // Missas especiais (Natal/Ano-Novo; depois Páscoa...). Sem ano na URL: acumula autoridade.
+      { path: 'missas-especiais', redirectTo: 'missas-especiais/natal', pathMatch: 'full' },
+      {
+        path: 'missas-especiais/natal',
+        data: {
+          title: 'Missas de Natal e Ano-Novo perto de você | BuscaMissa',
+          description: 'Horários de Missas de 24 e 25 de dezembro, 31 de dezembro e 1º de janeiro nas igrejas cadastradas no BuscaMissa. Busque pela sua localização ou cidade.',
+          canonical: 'https://buscamissa.com.br/missas-especiais/natal',
+        },
+        loadComponent: () =>
+          import('./modules/public/missas-especiais/missas-especiais.component').then(
+            (m) => m.MissasEspeciaisComponent
+          ),
+      },
       // Missa Agora — geoloc em tempo real
       {
         path: 'missa-agora',

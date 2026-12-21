@@ -137,6 +137,8 @@ const rotasIntencao: ServerRoute[] = DIAS_INTENCAO.flatMap((dia) => [
 
 export const serverRoutes: ServerRoute[] = [
   { path: 'como-funciona', renderMode: RenderMode.Prerender },
+  // Casca estável (1 arquivo); datas e dados são do navegador.
+  { path: 'missas-especiais/natal', renderMode: RenderMode.Prerender },
   { path: 'guia-responsavel', renderMode: RenderMode.Prerender },
   { path: 'contribuir', renderMode: RenderMode.Prerender },
   { path: 'anuncie', renderMode: RenderMode.Prerender },

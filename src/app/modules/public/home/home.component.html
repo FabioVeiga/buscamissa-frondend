@@ -194,6 +194,18 @@
       </div>
     </div>
 
+    <!-- Faixa sazonal (Missas especiais): logo abaixo do card, sem tocar na busca.
+         Mesma decisão no servidor e no navegador (data do relógio): dentro da temporada,
+         o prerender já assa a faixa e não há salto de layout. -->
+    @if (!resultsMode && faixaEspecial) {
+      <a routerLink="/missas-especiais/natal" class="faixa-especial">
+        <i class="pi pi-star faixa-especial__icone" aria-hidden="true"></i>
+        <span class="faixa-especial__texto"><strong>{{ faixaEspecial.tituloFaixa }}</strong>
+          <span class="faixa-especial__sub">Veja os horários perto de você</span></span>
+        <i class="pi pi-arrow-right faixa-especial__seta" aria-hidden="true"></i>
+      </a>
+    }
+
     <p-toast position="top-right"></p-toast>
   </div>
 </section>

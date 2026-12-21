@@ -137,18 +137,27 @@ function filtrarParoquiasSemHtml(xml, selecionadas) {
  * descoberta (`/cidades`, `/estados`, `/dias`), abaixo dos hubs geográficos (0.9).
  */
 function adicionarLandingsDeIntencao(xml, baseUrl) {
-  const loc = `${baseUrl}/missa-agora`;
-  if (xml.includes(`<loc>${loc}</loc>`)) return { xml, adicionadas: 0 };
-
-  const bloco =
-    `  <url>\n` +
-    `    <loc>${loc}</loc>\n` +
-    `    <changefreq>daily</changefreq>\n` +
-    `    <priority>0.8</priority>\n` +
-    `  </url>\n`;
-
+  // Landings estáticas (prerenderizadas) que a API do sitemap não conhece.
+  const landings = [
+    { path: '/missa-agora', changefreq: 'daily', priority: '0.8' },
+    { path: '/missas-especiais/natal', changefreq: 'daily', priority: '0.7' },
+  ];
   if (!xml.includes('</urlset>')) return { xml, adicionadas: 0 };
-  return { xml: xml.replace('</urlset>', `${bloco}</urlset>`), adicionadas: 1 };
+
+  let adicionadas = 0;
+  for (const l of landings) {
+    const loc = `${baseUrl}${l.path}`;
+    if (xml.includes(`<loc>${loc}</loc>`)) continue;
+    const bloco =
+      `  <url>\n` +
+      `    <loc>${loc}</loc>\n` +
+      `    <changefreq>${l.changefreq}</changefreq>\n` +
+      `    <priority>${l.priority}</priority>\n` +
+      `  </url>\n`;
+    xml = xml.replace('</urlset>', `${bloco}</urlset>`);
+    adicionadas++;
+  }
+  return { xml, adicionadas };
 }
 
 async function main() {
@@ -188,7 +197,7 @@ async function main() {
     } else {
       console.log(`[sitemap-estatico] filtro de cobertura: ${removidas} URL(s) de paróquia sem HTML removida(s), ${total} restantes.`);
     }
-    if (adicionadas) console.log(`[sitemap-estatico] landing de intenção adicionada: ${baseUrl}/missa-agora.`);
+    if (adicionadas) console.log(`[sitemap-estatico] ${adicionadas} landing(s) estática(s) adicionada(s) (missa-agora, missas-especiais/natal).`);
   } catch (err) {
     console.warn(`[sitemap-estatico] falha ao buscar ${url} (${err?.message ?? err}) — build segue sem regenerar o sitemap.`);
   } finally {
