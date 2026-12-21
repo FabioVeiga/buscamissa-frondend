@@ -84,7 +84,7 @@
       }
       @case ('vazio') {
         <div class="me__vazio">
-          <p><strong>Ainda não temos celebrações confirmadas para {{ dataSel.rotuloCurto }}
+          <p><strong>Ainda não temos celebrações reunidas para {{ dataSel.rotuloCurto }}
             @if (modo === 'perto') { num raio de {{ raioKm }} km de você. } @else { em {{ cidade || nomeUf() }}. }</strong></p>
           @if (foraDoRaio > 0) {
             <p>Há {{ foraDoRaio }} {{ foraDoRaio === 1 ? 'igreja' : 'igrejas' }} com celebração em {{ nomeUf() }}, mas a mais de {{ raioKm }} km.
@@ -96,7 +96,7 @@
       }
       @case ('ok') {
         <p class="me__contagem">
-          {{ itens.length }} {{ itens.length === 1 ? 'igreja com celebração confirmada' : 'igrejas com celebrações confirmadas' }}
+          {{ itens.length }} {{ itens.length === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }}
           @if (modo === 'perto') { até {{ raioKm }} km } @else { em {{ cidade || nomeUf() }} }
           @if (temMais) { <span class="me__parcial">· mostrando {{ recebidasApi }} de {{ totalApi }} encontradas</span> }
         </p>
