@@ -37,17 +37,16 @@ test('build de produção de 11/11 (PR #303): 1.476 paróquias + 2.188 cidades +
 });
 
 test('build de produção de 12/11 (PR #321): 1.475 paróquias + 2.188 cidades + 388 fixos = 4.051', () => {
-  assert.equal(ARQUIVOS_FIXOS, 388);
-  assert.equal(projetarArquivos({ cidades: 2188, paroquias: 1475 }), 4051);
+  assert.equal(projetarArquivos({ cidades: 2188, paroquias: 1475, fixos: 388 }), 4051);
 });
 
 test('com 388 fixos e os dados de 12/11, o teto volta a deixar exatamente a folga', () => {
   // Com 387 a seleção pegou 1.475 paróquias e o dist real (388 fixos) ficou com margem 149.
   assert.equal(tetoParoquias({ cidades: 2188, fixos: 387, maxArquivos: MAX_ANTERIOR }), 1475);
   assert.equal(avaliarMargem({ arquivos: 4051, env: {}, maxArquivos: MAX_ANTERIOR }).ok, false);
-  const teto = tetoParoquias({ cidades: 2188, maxArquivos: MAX_ANTERIOR });
+  const teto = tetoParoquias({ cidades: 2188, fixos: 388, maxArquivos: MAX_ANTERIOR });
   assert.equal(teto, 1474);
-  const arquivos = projetarArquivos({ cidades: 2188, paroquias: teto });
+  const arquivos = projetarArquivos({ cidades: 2188, paroquias: teto, fixos: 388 });
   assert.equal(arquivos, 4050);
   assert.deepEqual(avaliarMargem({ arquivos, env: {}, maxArquivos: MAX_ANTERIOR }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
@@ -162,9 +161,19 @@ test('reversão: cada cidade nova na base tira 1 da margem', () => {
 });
 
 test('dados de 16/12/2026 (2.622 cidades): 1.107 obrigatórias não cabiam em 4.200 e cabem no teto atual', () => {
-  assert.equal(tetoParoquias({ cidades: 2622, maxArquivos: MAX_ANTERIOR }), 1040);
-  const teto = tetoParoquias({ cidades: 2622 });
+  assert.equal(tetoParoquias({ cidades: 2622, fixos: 388, maxArquivos: MAX_ANTERIOR }), 1040);
+  const teto = tetoParoquias({ cidades: 2622, fixos: 388 });
   assert.equal(teto, 1390);
   assert.ok(teto >= 1107);
-  assert.equal(projetarArquivos({ cidades: 2622, paroquias: teto }), 4400);
+  assert.equal(projetarArquivos({ cidades: 2622, paroquias: teto, fixos: 388 }), 4400);
+});
+
+test('build de produção de 21/12 (PR #342): 1.286 paróquias + 2.726 cidades + 393 fixos = 4.405', () => {
+  assert.equal(ARQUIVOS_FIXOS, 393);
+  assert.equal(projetarArquivos({ cidades: 2726, paroquias: 1286 }), 4405);
+  // Com 388 a seleção pegou 1.286 paróquias e o dist real (393 fixos) ficou com margem 145.
+  assert.equal(tetoParoquias({ cidades: 2726, fixos: 388 }), 1286);
+  const teto = tetoParoquias({ cidades: 2726 });
+  assert.equal(teto, 1281);
+  assert.deepEqual(avaliarMargem({ arquivos: projetarArquivos({ cidades: 2726, paroquias: teto }), env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
 });
