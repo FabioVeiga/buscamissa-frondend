@@ -19,7 +19,7 @@
 .me__campos { display: grid; gap: .5rem; margin-top: .75rem; }
 @media (min-width: 640px) { .me__campos { grid-template-columns: 1fr 1fr; } }
 .me__aviso { margin: .75rem 0 0; color: #7a3d06; font-size: .9375rem; display: flex; gap: .375rem; }
-.me__titulo-data { font-size: 1.125rem; font-weight: 800; margin: 1.25rem 0 .5rem; }
+.me__titulo-data { scroll-margin-top: 5rem; font-size: 1.125rem; font-weight: 800; margin: 1.25rem 0 .5rem; }
 .me__titulo-data span { font-weight: 500; color: #5b4b3c; }
 .me__contagem { color: #5b4b3c; margin: 0 0 .75rem; font-size: .9375rem; }
 .me__lista { display: grid; gap: .75rem; }
@@ -33,7 +33,8 @@
 .me__nota p { display: flex; gap: .375rem; margin: 0 0 .75rem; }
 
 .me__parcial { color: var(--text-color-secondary, #6b7280); font-weight: 400; }
-.me__mais { display: block; margin: 1rem auto 0; }
+.me__paginas { display: flex; align-items: center; justify-content: space-between; gap: .5rem; max-width: 26rem; margin: 1rem auto 0; color: #5b4b3c; font-size: .9375rem; text-align: center; }
+.me__paginas .me__btn:disabled { opacity: .4; cursor: default; }
 
 .me__filtros { margin-top: .5rem; }
 .me__nome { position: relative; }

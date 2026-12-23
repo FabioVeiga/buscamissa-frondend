@@ -64,7 +64,7 @@
   </div>
 
   @if (isBrowser) {
-    <h2 class="me__titulo-data">
+    <h2 #inicioLista class="me__titulo-data">
       {{ dataSel.titulo }} <span>· {{ tituloData(dataSel) }}</span>
     </h2>
   }
@@ -119,11 +119,11 @@
       @case ('ok') {
         <p class="me__contagem">
           @if (modo === 'perto') {
-            {{ itens.length }} {{ itens.length === 1 ? 'igreja mais próxima' : 'igrejas mais próximas' }}, até {{ raioKm }} km
+            Igrejas mais próximas, até {{ raioKm }} km
           } @else {
-            {{ temMais ? totalApi : itens.length }} {{ (temMais ? totalApi : itens.length) === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} em {{ cidade || nomeUf() }}
-            @if (temMais || cidade) {
-              <span class="me__parcial">{{ temMais ? '· mostrando ' + itens.length : '' }}{{ cidade && itens.length > 1 ? ' · por horário' : '' }}</span>
+            {{ totalApi }} {{ totalApi === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} em {{ cidade || nomeUf() }}
+            @if (totalPaginas > 1 || cidade) {
+              <span class="me__parcial">{{ totalPaginas > 1 ? '· mostrando ' + primeiraDaPagina + ' a ' + (primeiraDaPagina + itens.length - 1) : '' }}{{ cidade && totalApi > 1 ? ' · por horário' : '' }}</span>
             }
           }
         </p>
@@ -145,12 +145,18 @@
               [userLng]="modo === 'perto' ? lng : null" />
           }
         </div>
-        @if (temMais) {
-          <button type="button" class="me__btn me__btn--sec me__mais" [disabled]="carregandoMais" (click)="carregarMais()">
-            @if (carregandoMais) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Carregando… }
-            @else if (modo === 'perto') { Carregar mais igrejas }
-            @else { Carregar mais igrejas ({{ totalApi - recebidasApi }} restantes) }
-          </button>
+        @if (pagina > 1 || temProxima) {
+          <nav class="me__paginas" aria-label="Páginas da lista">
+            <button type="button" class="me__btn me__btn--sec" [disabled]="pagina === 1 || mudandoPagina"
+                    (click)="irParaPagina(pagina - 1)"><i class="pi pi-chevron-left" aria-hidden="true"></i> Anterior</button>
+            <span aria-live="polite">
+              @if (mudandoPagina) { Carregando… }
+              @else { Página {{ pagina }}@if (modo === 'cidade') { de {{ totalPaginas }}} }
+            </span>
+            <button type="button" class="me__btn me__btn--sec" [disabled]="!temProxima || mudandoPagina"
+                    (click)="irParaPagina(pagina + 1)">Próxima <i class="pi pi-chevron-right" aria-hidden="true"></i></button>
+          </nav>
+          @if (erroPagina) { <p class="me__aviso" role="alert">Não foi possível abrir a página. Tente de novo.</p> }
         }
       }
     }

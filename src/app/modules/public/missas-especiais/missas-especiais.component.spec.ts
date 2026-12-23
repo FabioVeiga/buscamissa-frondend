@@ -170,38 +170,89 @@ describe('MissasEspeciaisComponent', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it('estado inteiro: mostra o total e busca a próxima página na API', () => {
+  const paginada = (total: number, tamanho: number) => (f: any) => {
+    const de = (f['Paginacao.PageIndex'] - 1) * tamanho;
+    if (de >= total) throw { status: 404 };
+    return { data: { totalItems: total, items: Array.from({ length: Math.min(tamanho, total - de) }, (_, i) => igreja(de + i + 1, `I${String(de + i + 1).padStart(3, '0')}`, especialAs('20:00'))) } };
+  };
+  const paginaNaUrl = () => (TestBed.inject(Router).navigate as jasmine.Spy).calls.mostRecent().args[1].queryParams.pagina;
+
+  it('estado inteiro: cada página vem da API e substitui a anterior', () => {
     query = { uf: 'SP', data: '12-24' };
-    respostaPorPagina = (f: any) => {
-      const pag = f['Paginacao.PageIndex'];
-      return { data: { totalItems: 30, items: Array.from({ length: pag === 1 ? 20 : 10 }, (_, i) => igreja(pag * 100 + i, `I${i}`, especialAs('20:00'))) } };
-    };
+    respostaPorPagina = paginada(30, 20);
     const f = criar();
     const c = f.componentInstance;
-    expect(f.nativeElement.textContent).toMatch(/30 igrejas com celebrações em São Paulo\s+· mostrando 20/);
-    c.carregarMais();
+    expect(f.nativeElement.textContent).toMatch(/30 igrejas com celebrações em São Paulo\s+· mostrando 1 a 20/);
+    expect(f.nativeElement.textContent).toMatch(/Página 1 de 2/);
+    c.irParaPagina(2);
+    f.detectChanges();
     expect(ultima()['Paginacao.PageIndex']).toBe(2);
-    expect(c.itens.length).toBe(30);
-    expect(c.temMais).toBeFalse();
+    expect(c.itens.map(i => i.igreja.id)).toEqual([21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+    expect(f.nativeElement.textContent).toMatch(/mostrando 21 a 30/);
+    expect(c.temProxima).toBeFalse();
+    expect(paginaNaUrl()).toBe(2);
   });
 
-  it('cidade: traz todas as páginas, mostra 20 por vez e "Carregar mais" não volta à API', () => {
+  it('cidade: páginas de 20 sem voltar à API; filtrar volta à página 1', () => {
     query = { uf: 'SP', cidade: 'São Paulo', data: '12-24' };
-    respostaPorPagina = (f: any) => {
-      const pag = f['Paginacao.PageIndex'];
-      return { data: { totalItems: 60, items: Array.from({ length: pag === 1 ? 50 : 10 }, (_, i) => igreja(pag * 100 + i, `I${i}`, especialAs('20:00'))) } };
-    };
+    respostaPorPagina = paginada(60, 50);
     const f = criar();
     const c = f.componentInstance;
+    const vistos = [...nomes(c)];
+    c.irParaPagina(2); vistos.push(...nomes(c));
+    c.irParaPagina(3); vistos.push(...nomes(c));
+    expect(new Set(vistos).size).toBe(60);
+    expect(c.temProxima).toBeFalse();
     expect(search).toHaveBeenCalledTimes(2);
-    expect(f.nativeElement.textContent).toMatch(/60 igrejas com celebrações em São Paulo\s+· mostrando 20/);
-    c.carregarMais();
-    expect(c.itens.length).toBe(40);
-    c.carregarMais();
-    expect(c.itens.length).toBe(60);
-    expect(new Set(c.itens.map(i => i.igreja.id)).size).toBe(60);
-    expect(c.temMais).toBeFalse();
-    expect(search).toHaveBeenCalledTimes(2);
+    c.nome = 'I00'; c.buscar();
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(9);
+    expect(paginaNaUrl()).toBeNull();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.me__paginas')).toBeNull();
+  });
+
+  it('link com página: abre nela; além do fim ou inválida, abre na primeira', () => {
+    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', pagina: '2' };
+    respostaPorPagina = paginada(30, 50);
+    const c = criar().componentInstance;
+    expect(c.pagina).toBe(2);
+    expect(c.itens.length).toBe(10);
+    c.buscar(9);
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+  });
+
+  it('estado inteiro: link com página além do fim abre na primeira', () => {
+    query = { uf: 'SP', data: '12-24', pagina: '9' };
+    respostaPorPagina = paginada(30, 20);
+    const c = criar().componentInstance;
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+  });
+
+  it('falha ao trocar de página mantém a lista e avisa', () => {
+    query = { uf: 'SP', data: '12-24' };
+    respostaPorPagina = f => { if (f['Paginacao.PageIndex'] === 2) throw { status: 500 }; return paginada(30, 20)(f); };
+    const f = criar();
+    f.componentInstance.irParaPagina(2);
+    f.detectChanges();
+    expect(f.componentInstance.pagina).toBe(1);
+    expect(f.componentInstance.itens.length).toBe(20);
+    expect(f.nativeElement.textContent).toContain('Não foi possível abrir a página');
+  });
+
+  it('perto de mim: próxima página sem igreja no raio mantém a atual e encerra', () => {
+    query = { uf: 'SP', data: '12-24' };
+    const longe = { endereco: { uf: 'SP', localidade: 'Campinas', cidadeSlug: 'campinas', bairro: 'C', latitude: -22.9, longitude: -47.06 } };
+    respostaPorPagina = f => f['Paginacao.PageIndex'] === 1 ? paginada(40, 20)(f) : { data: { totalItems: 40, items: [igreja(99, 'Longe', especialAs('20:00'), longe)] } };
+    const c = criar().componentInstance;
+    c.modo = 'perto'; c.lat = SP.lat; c.lng = SP.lng; c.buscar();
+    expect(c.temProxima).toBeTrue();
+    c.irParaPagina(2);
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+    expect(c.temProxima).toBeFalse();
   });
 
   it('cidade: ordena por horário, com empate por nome', () => {
@@ -260,7 +311,7 @@ describe('MissasEspeciaisComponent', () => {
     expect(ultima().Ordenacao).toBe(2);
     expect(c.itens.length).toBe(49);
     expect(c.foraDoRaio).toBe(1);
-    expect(c.temMais).toBeFalse();
+    expect(c.temProxima).toBeFalse();
   });
 
   it('em 26/12 a data padrão já é 31/12', () => {
@@ -366,7 +417,7 @@ describe('MissasEspeciaisComponent', () => {
     const c = f.componentInstance;
     c.modo = 'perto'; c.lat = SP.lat; c.lng = SP.lng; c.buscar();
     expect(c.itens.map(i => i.igreja.nome)).toEqual(['Perto']);
-    expect(c.temMais).toBeFalse();
+    expect(c.temProxima).toBeFalse();
   });
 
   it('card mostra bairro e cidade; sem bairro, mostra a cidade', () => {
