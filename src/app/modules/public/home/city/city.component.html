@@ -64,6 +64,16 @@
     </button>
   </div>
 
+  <!-- Faixa sazonal (Missas especiais): link no corpo da página para a landing. -->
+  @if (faixaEspecial) {
+    <a [routerLink]="['/missas-especiais', faixaEspecial.slug]" class="city-especial">
+      <i class="pi pi-star" aria-hidden="true"></i>
+      <span class="city-especial__texto"><strong>{{ faixaEspecial.tituloFaixa }}</strong>
+        Veja os horários especiais</span>
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
+
   <!-- ══ FILTROS (rápidos + período/ordenar + dias) ══ -->
   <app-city-filtros
     [quickFilter]="quickFilter"
