@@ -35,9 +35,8 @@
 .me__parcial { color: var(--text-color-secondary, #6b7280); font-weight: 400; }
 .me__mais { display: block; margin: 1rem auto 0; }
 
-.me__filtros { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
-.me__filtros > * { min-width: 0; }
-.me__nome { grid-column: 1 / -1; position: relative; }
+.me__filtros { margin-top: .5rem; }
+.me__nome { position: relative; }
 .me__nome .pi { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: #5b4b3c; pointer-events: none; }
 /* 16px fixo: abaixo disso o iOS dá zoom ao focar o campo. */
 .me__nome-input { width: 100%; min-height: 44px; padding: 0 .75rem 0 2.25rem; border: 1px solid #cbd5e1; border-radius: 6px;

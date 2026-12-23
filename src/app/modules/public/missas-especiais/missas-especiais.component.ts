@@ -26,14 +26,6 @@ const PAGE_SIZE_MAX = 50;
 /** Espera depois da última tecla antes de buscar por nome. */
 export const ESPERA_NOME_MS = 400;
 
-/** Faixas de horário (limites inclusivos, como na API). Cobrem a véspera à noite e o dia 25 de manhã. */
-export const FAIXAS_HORARIO = [
-  { value: 'manha', label: 'Até 11h59', de: '00:00', ate: '11:59' },
-  { value: 'tarde', label: '12h às 17h59', de: '12:00', ate: '17:59' },
-  { value: 'inicio-noite', label: '18h às 19h59', de: '18:00', ate: '19:59' },
-  { value: 'noite', label: '20h em diante', de: '20:00', ate: '23:59' },
-];
-
 type Modo = 'perto' | 'cidade';
 type Estado = 'inicial' | 'carregando' | 'ok' | 'vazio' | 'erro' | 'encerrada' | 'futura' | 'localizando';
 
@@ -41,7 +33,7 @@ interface Item {
   igreja: any;
   proxima: ProximaMissaCard;
   rotulo: string;
-  /** A missa em destaque já começou (não há outra depois dela no dia, dentro do filtro). */
+  /** A missa em destaque já começou (não há outra depois dela no dia). */
   passou: boolean;
 }
 
@@ -91,10 +83,8 @@ export class MissasEspeciaisComponent implements OnInit {
   uf: string | null = null;
   cidade: string | null = null;
 
-  readonly faixas = FAIXAS_HORARIO;
   nome = '';
   bairro: string | null = null;
-  faixa: string | null = null;
   /** Só bairros com celebração na data escolhida (exige cidade). */
   bairros: { label: string; value: string }[] = [];
   /**
@@ -128,7 +118,6 @@ export class MissasEspeciaisComponent implements OnInit {
     this.cidade = q.get('cidade');
     this.bairro = this.cidade ? q.get('bairro') : null;
     this.nome = q.get('nome') ?? '';
-    this.faixa = FAIXAS_HORARIO.find(f => f.value === q.get('hora'))?.value ?? null;
     this._destroyRef.onDestroy(() => this._cancelarEsperaNome());
     if (q.get('perto') === '1') {
       this.usarLocalizacao();
@@ -189,13 +178,12 @@ export class MissasEspeciaisComponent implements OnInit {
   }
 
   get temFiltro(): boolean {
-    return !!this.nome.trim() || !!this.faixa || (this.modo === 'cidade' && !!this.bairro);
+    return !!this.nome.trim() || (this.modo === 'cidade' && !!this.bairro);
   }
 
   limparFiltros(): void {
     this.nome = '';
     this.bairro = null;
-    this.faixa = null;
     this.buscar();
   }
 
@@ -266,12 +254,9 @@ export class MissasEspeciaisComponent implements OnInit {
   private _carregarPagina(geracao: number): void {
     const perto = this.modo === 'perto' && this.lat != null && this.lng != null;
     const iso = this.isoSel;
-    const faixa = FAIXAS_HORARIO.find(f => f.value === this.faixa);
     this._church.searchByFilters({
       Uf: this.uf!,
       Nome: this.nome.trim() || undefined,
-      Horario: faixa?.de,
-      HorarioFim: faixa?.ate,
       Data: iso,
       SomenteEspeciais: true,
       Ordenacao: perto ? 2 : 0,
@@ -333,15 +318,11 @@ export class MissasEspeciaisComponent implements OnInit {
   private _montar(igreja: any, iso: string): Item | null {
     const especiais = missasEspeciaisNaData(igreja.missas, iso);
     if (!especiais.length) return null; // defesa: nunca mostra regular como especial
-    // Com faixa de horário, o card abre pela missa que atende ao filtro; as outras viram "também neste dia".
-    const faixa = FAIXAS_HORARIO.find(f => f.value === this.faixa);
     const hhmm = (m: { horario?: string | null }) => (m.horario ?? '').slice(0, 5);
-    const naFaixa = faixa ? especiais.filter(m => hhmm(m) >= faixa.de && hhmm(m) <= faixa.ate) : especiais;
-    const candidatas = naFaixa.length ? naFaixa : especiais;
     const inicioDe = (m: { horario?: string | null }) => new Date(`${iso}T${hhmm(m) || '00:00'}:00`);
     const jaComecou = (m: { horario?: string | null }) => inicioDe(m) < this.agora;
     // No próprio dia, a missa em destaque é a próxima; só mostra uma que já começou se não houver outra.
-    const primeira = candidatas.find(m => !jaComecou(m)) ?? candidatas[0];
+    const primeira = especiais.find(m => !jaComecou(m)) ?? especiais[0];
     const passou = jaComecou(primeira);
     const outras = especiais.filter(m => m !== primeira && (passou || !jaComecou(m)));
     const inicio = inicioDe(primeira);
@@ -415,16 +396,11 @@ export class MissasEspeciaisComponent implements OnInit {
     const iso = this.isoSel;
     const nome = normalizarTexto(this.nome).trim();
     const bairro = normalizarTexto(this.bairro ?? '').trim();
-    const faixa = FAIXAS_HORARIO.find(f => f.value === this.faixa);
-    const naFaixa = (x: Item) => {
-      const h = (x.proxima.missa?.horario ?? '').slice(0, 5);
-      return !faixa || (h >= faixa.de && h <= faixa.ate);
-    };
     this._ordenadas = this._cidadeToda
       .filter(ig => (!nome || normalizarTexto(ig.nome ?? '').includes(nome))
         && (!bairro || normalizarTexto(ig.endereco?.bairro ?? '').trim() === bairro))
       .map(ig => this._montar(ig, iso))
-      .filter((x): x is Item => !!x && naFaixa(x))
+      .filter((x): x is Item => !!x)
       // Horário da missa em destaque; as que já começaram vão para o fim; empate por nome.
       .sort((a, b) => Number(a.passou) - Number(b.passou)
         || a.proxima.inicio!.getTime() - b.proxima.inicio!.getTime()
@@ -471,7 +447,6 @@ export class MissasEspeciaisComponent implements OnInit {
         cidade: perto ? null : this.cidade,
         bairro: perto ? null : this.bairro,
         nome: this.nome.trim() || null,
-        hora: this.faixa,
       },
     });
   }

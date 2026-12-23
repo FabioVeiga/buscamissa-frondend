@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
+import { Select } from 'primeng/select';
 import { of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -268,28 +270,27 @@ describe('MissasEspeciaisComponent', () => {
     expect(ultima().Data).toBe('2026-12-31');
   });
 
-  it('cidade: nome, bairro e horário filtram sem voltar à API e vão para a URL', () => {
-    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', bairro: 'Sé', nome: ' sao jose ', hora: 'noite' };
+  it('cidade: nome e bairro filtram sem voltar à API e vão para a URL', () => {
+    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', bairro: 'Sé', nome: ' sao jose ' };
     const outroBairro = igreja(4, 'São José', especialAs('20:00')); outroBairro.endereco.bairro = 'Ipiranga';
-    resposta = [igreja(1, 'Paróquia São José', especialAs('18:00', '21:00')), igreja(2, 'São José', especialAs('18:00')), igreja(3, 'Santa Rita', especialAs('20:00')), outroBairro];
+    resposta = [igreja(1, 'Paróquia São José', especialAs('18:00', '21:00')), igreja(2, 'São Judas', especialAs('18:00')), igreja(3, 'Santa Rita', especialAs('20:00')), outroBairro];
     const c = criar().componentInstance;
     expect(c.itens.map(i => i.igreja.id)).toEqual([1]);
-    expect(c.itens[0].proxima.missa!.horario).toBe('21:00:00');
     const nav = (TestBed.inject(Router).navigate as jasmine.Spy).calls.mostRecent().args[1];
-    expect(nav.queryParams).toEqual(jasmine.objectContaining({ bairro: 'Sé', nome: 'sao jose', hora: 'noite' }));
+    expect(nav.queryParams).toEqual(jasmine.objectContaining({ bairro: 'Sé', nome: 'sao jose' }));
     c.limparFiltros();
     expect(c.itens.length).toBe(4);
     expect(search).toHaveBeenCalledTimes(1);
   });
 
-  it('estado inteiro: nome e horário vão para a API', () => {
-    query = { uf: 'SP', data: '12-24', nome: ' São José ', hora: 'noite' };
+  it('estado inteiro: nome vai para a API', () => {
+    query = { uf: 'SP', data: '12-24', nome: ' São José ' };
     criar();
-    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José', Horario: '20:00', HorarioFim: '23:59' }));
+    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José' }));
   });
 
-  it('sem filtro, nada extra vai para a API; hora inválida na URL é ignorada', () => {
-    query = { uf: 'SP', data: '12-24', hora: 'xx', bairro: 'Sé' };
+  it('sem filtro, nada extra vai para a API; hora de link antigo é ignorada', () => {
+    query = { uf: 'SP', data: '12-24', hora: 'noite', bairro: 'Sé' };
     const c = criar().componentInstance;
     const p = ultima();
     expect([p.Bairro, p.Nome, p.Horario, p.HorarioFim]).toEqual([undefined, undefined, undefined, undefined]);
@@ -322,12 +323,19 @@ describe('MissasEspeciaisComponent', () => {
     expect(c.bairros).toEqual([]);
   });
 
-  it('com faixa de horário, o card abre pela missa que atende ao filtro', () => {
-    query = { uf: 'SP', data: '12-24', hora: 'noite' };
-    resposta = [igreja(1, 'A', especialAs('18:00', '20:00', '22:00'))];
-    const c = criar().componentInstance;
-    expect(c.itens[0].proxima.missa!.horario).toBe('20:00:00');
-    expect(c.itens[0].proxima.outrosHorarios).toEqual(['18h', '22h']);
+  it('bairro aparece desde o início: desativado sem cidade, ativo com cidade; não há filtro de horário', async () => {
+    query = { uf: 'SP', data: '12-24' };
+    resposta = [igreja(1, 'A', especialAs('20:00'))];
+    const f = criar();
+    const campo = () => f.debugElement.queryAll(By.directive(Select)).map(d => d.componentInstance as Select).find(x => x.ariaLabel === 'Bairro')!;
+    await f.whenStable();
+    expect(campo().disabled).toBeTrue();
+    expect(f.nativeElement.textContent).toContain('Bairro (escolha a cidade)');
+    f.componentInstance.cidade = 'São Paulo'; f.componentInstance.onCidade();
+    f.detectChanges();
+    await f.whenStable();
+    expect(campo().disabled).toBeFalse();
+    expect(f.nativeElement.querySelector('[aria-label="Horário"]')).toBeNull();
   });
 
   it('vazio com filtro oferece limpar, e limpar refaz a busca', () => {

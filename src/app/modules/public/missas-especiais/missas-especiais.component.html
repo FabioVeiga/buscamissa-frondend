@@ -39,6 +39,10 @@
         <p-select [options]="cidades" [(ngModel)]="cidade" (onChange)="onCidade()" [filter]="true" filterBy="label"
                   [disabled]="!uf" [showClear]="!!cidade" placeholder="Cidade (todas)" class="w-full"
                   appendTo="body" ariaLabel="Cidade" />
+        <p-select [options]="bairros" [(ngModel)]="bairro" (onChange)="buscar()" [filter]="true" filterBy="label"
+                  [disabled]="!bairros.length" [showClear]="!!bairro"
+                  [placeholder]="cidade ? 'Bairro (todos)' : 'Bairro (escolha a cidade)'" class="w-full"
+                  appendTo="body" ariaLabel="Bairro" />
       </div>
     }
     @if (uf) {
@@ -49,14 +53,6 @@
                  (keydown.enter)="buscar()" placeholder="Nome da paróquia" aria-label="Nome da paróquia"
                  autocomplete="off" enterkeyhint="search" maxlength="80" />
         </div>
-        @if (modo === 'cidade' && cidade) {
-          <p-select [options]="bairros" [(ngModel)]="bairro" (onChange)="buscar()" [filter]="true" filterBy="label"
-                    [disabled]="!bairros.length" [showClear]="!!bairro" placeholder="Bairro" class="w-full"
-                    appendTo="body" ariaLabel="Bairro" />
-        }
-        <p-select [options]="faixas" [(ngModel)]="faixa" (onChange)="buscar()" optionLabel="label" optionValue="value"
-                  [showClear]="!!faixa" placeholder="Horário" class="w-full"
-                  appendTo="body" ariaLabel="Horário" />
       </div>
       @if (temFiltro) {
         <button type="button" class="me__link me__limpar" (click)="limparFiltros()">Limpar filtros</button>
