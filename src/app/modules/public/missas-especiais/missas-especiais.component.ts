@@ -14,7 +14,7 @@ import { formatarHora } from '../../../shared/utils/recorrencia-missa';
 import { normalizarTexto } from '../../../shared/utils/busca.utils';
 import {
   DataEvento, EVENTO_NATAL, EventoEspecial, dataIsoDoEvento, dataPadrao,
-  missasEspeciaisNaData, situacaoData, SituacaoData,
+  missasEspeciaisNaData, situacaoData, SituacaoData, termoBuscaNome
 } from '../../../shared/utils/missas-especiais';
 
 /** Acima disso, uma igreja não é "perto de você" (regra: não mostrar outra cidade como próxima). */
@@ -190,7 +190,7 @@ export class MissasEspeciaisComponent implements OnInit {
 
   /** Basta o estado ou, sem ele, um nome com letras suficientes (busca no país todo). */
   get podeBuscar(): boolean {
-    return !!this.uf || this.nome.trim().length >= NOME_MIN_SEM_UF;
+    return !!this.uf || termoBuscaNome(this.nome).length >= NOME_MIN_SEM_UF;
   }
 
   get temFiltro(): boolean {
@@ -291,7 +291,7 @@ export class MissasEspeciaisComponent implements OnInit {
     const iso = this.isoSel;
     this._church.searchByFilters({
       Uf: this.uf ?? undefined,
-      Nome: this.nome.trim() || undefined,
+      Nome: termoBuscaNome(this.nome) || undefined,
       Data: iso,
       SomenteEspeciais: true,
       Ordenacao: perto ? 2 : 0,
@@ -438,7 +438,7 @@ export class MissasEspeciaisComponent implements OnInit {
 
   private _filtrarCidade(): void {
     const iso = this.isoSel;
-    const nome = normalizarTexto(this.nome).trim();
+    const nome = normalizarTexto(termoBuscaNome(this.nome));
     const bairro = normalizarTexto(this.bairro ?? '').trim();
     this._ordenadas = this._cidadeToda
       .filter(ig => (!nome || normalizarTexto(ig.nome ?? '').includes(nome))
