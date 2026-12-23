@@ -119,8 +119,9 @@ export function formatarOutrosHorarios(horarios: string[]): string {
   return `${horarios.slice(0, -1).join(', ')} e ${horarios[horarios.length - 1]}`;
 }
 
-/** "Começa em 2h30" nas 3 horas anteriores à missa; vazio fora disso. */
+/** "Começa em 2h30" nas 3 horas anteriores à missa; vazio fora disso (inclusive depois que começou). */
 export function rotuloContagem(inicio: Date, agora: Date): string {
+  if (inicio.getTime() < agora.getTime()) return '';
   const minutos = Math.max(1, Math.round((inicio.getTime() - agora.getTime()) / 60_000));
   if (minutos > MINUTOS_CONTAGEM) return '';
   if (minutos < 60) return `Começa em ${minutos} min`;

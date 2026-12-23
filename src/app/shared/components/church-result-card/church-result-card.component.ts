@@ -57,8 +57,6 @@ export class ChurchResultCardComponent implements OnInit {
   @Input() destaque = false;
   /** Rótulo acima do horário (padrão "Próxima missa"; ex.: "Véspera de Natal"). */
   @Input() rotulo = "Próxima missa";
-  /** Linha abaixo do nome (ex.: "Capela · ligada a Paróquia X"). */
-  @Input() subtitulo = "";
   /** Esconde "Missa: domingo, quarta..." (dias regulares) — na página de Missas especiais. */
   @Input() ocultarDiasMissa = false;
   /** Esconde o selo de confiança ("Confirmado") — os horários especiais vêm de divulgações coletadas. */

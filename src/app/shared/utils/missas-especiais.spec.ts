@@ -1,5 +1,5 @@
 import {
-  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, descricaoTipoIgreja, eventoAtivo, missasEspeciaisNaData,
+  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, eventoAtivo, missasEspeciaisNaData,
 } from './missas-especiais';
 
 const d = (s: string) => new Date(`${s}T12:00:00`);
@@ -48,11 +48,5 @@ describe('missas-especiais', () => {
     ];
     expect(missasEspeciaisNaData(missas, '2026-12-24').map(m => m.horario)).toEqual(['18:00:00', '22:00:00']);
     expect(missasEspeciaisNaData(null, '2026-12-24')).toEqual([]);
-  });
-
-  it('capela aparece como capela, ligada à matriz', () => {
-    expect(descricaoTipoIgreja(2, 'Paróquia São José')).toBe('Capela · ligada a Paróquia São José');
-    expect(descricaoTipoIgreja(1, null)).toBe('Paróquia');
-    expect(descricaoTipoIgreja(null)).toBe('');
   });
 });
