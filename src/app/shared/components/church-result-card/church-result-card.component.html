@@ -58,7 +58,8 @@
         {{ igreja.endereco.logradouro }}<ng-container *ngIf="igreja.endereco.numero">, {{ igreja.endereco.numero }}</ng-container><ng-container *ngIf="igreja.endereco.complemento"> – {{ igreja.endereco.complemento }}</ng-container>
       </span>
       <span class="city-card__bairro">
-        <ng-container *ngIf="igreja.endereco?.bairro">{{ igreja.endereco.bairro }}<ng-container *ngIf="cidadeNome">, {{ cidadeNome }}/{{ ufLabel }}</ng-container></ng-container>
+        <ng-container *ngIf="mostrarCidade; else soBairro"><ng-container *ngIf="igreja.endereco?.bairro">{{ igreja.endereco.bairro }}, </ng-container>{{ igreja.endereco?.localidade }}/{{ ufLabel }}</ng-container>
+        <ng-template #soBairro><ng-container *ngIf="igreja.endereco?.bairro">{{ igreja.endereco.bairro }}<ng-container *ngIf="cidadeNome">, {{ cidadeNome }}/{{ ufLabel }}</ng-container></ng-container></ng-template>
         <span *ngIf="distanciaMetros() as d" class="city-card__distancia">
           <i class="pi pi-map-marker"></i>
           {{ d < 1000 ? (d | number:'1.0-0') + ' m' : ((d / 1000) | number:'1.1-1') + ' km' }}
