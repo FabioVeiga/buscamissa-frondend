@@ -169,11 +169,13 @@ test('dados de 16/12/2026 (2.622 cidades): 1.107 obrigatórias não cabiam em 4.
 });
 
 test('build de produção de 21/12 (PR #342): 1.286 paróquias + 2.726 cidades + 393 fixos = 4.405', () => {
-  assert.equal(ARQUIVOS_FIXOS, 393);
-  assert.equal(projetarArquivos({ cidades: 2726, paroquias: 1286 }), 4405);
+  assert.equal(projetarArquivos({ cidades: 2726, paroquias: 1286, fixos: 393 }), 4405);
   // Com 388 a seleção pegou 1.286 paróquias e o dist real (393 fixos) ficou com margem 145.
   assert.equal(tetoParoquias({ cidades: 2726, fixos: 388 }), 1286);
+  assert.equal(tetoParoquias({ cidades: 2726, fixos: 393 }), 1281);
+  // 23/12: +1 arquivo (natal-lista.json) = uma paróquia a menos no teto.
+  assert.equal(ARQUIVOS_FIXOS, 394);
   const teto = tetoParoquias({ cidades: 2726 });
-  assert.equal(teto, 1281);
+  assert.equal(teto, 1280);
   assert.deepEqual(avaliarMargem({ arquivos: projetarArquivos({ cidades: 2726, paroquias: teto }), env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
 });

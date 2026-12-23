@@ -1,0 +1,14 @@
+:host { display: block; }
+.nl { margin-top: 2rem; scroll-margin-top: 5rem; }
+.nl h2 { font-size: 1.25rem; margin: 0 0 .5rem; }
+.nl h3 { font-size: 1.1rem; margin: 1.5rem 0 .25rem; }
+.nl h4 { font-size: .95rem; margin: 1rem 0 .25rem; }
+.nl__intro, .nl__total { font-size: .9rem; opacity: .8; margin: 0 0 .5rem; }
+.nl__uf { border-bottom: 1px solid rgba(0, 0, 0, .1); }
+.nl__uf summary { cursor: pointer; padding: .75rem 0; font-weight: 600; }
+.nl__uf summary span { font-weight: 400; opacity: .7; }
+.nl ul { list-style: none; margin: 0; padding: 0; }
+.nl li { padding: .4rem 0; overflow-wrap: anywhere; }
+.nl__bairro { opacity: .75; }
+.nl__horas { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-weight: 600; }
+.nl__hora small { font-weight: 400; opacity: .75; }
