@@ -35,7 +35,7 @@
     @if (modo === 'cidade') {
       <div class="me__campos">
         <p-select [options]="ufs" [(ngModel)]="uf" (onChange)="onUf()" [filter]="true" filterBy="label"
-                  placeholder="Estado" class="w-full" appendTo="body" ariaLabel="Estado" />
+                  [showClear]="!!uf" placeholder="Estado (todos)" class="w-full" appendTo="body" ariaLabel="Estado" />
         <p-select [options]="cidades" [(ngModel)]="cidade" (onChange)="onCidade()" [filter]="true" filterBy="label"
                   [disabled]="!uf" [showClear]="!!cidade" placeholder="Cidade (todas)" class="w-full"
                   appendTo="body" ariaLabel="Cidade" />
@@ -45,18 +45,16 @@
                   appendTo="body" ariaLabel="Bairro" />
       </div>
     }
-    @if (uf) {
-      <div class="me__filtros">
-        <div class="me__nome">
-          <i class="pi pi-search" aria-hidden="true"></i>
-          <input type="search" class="me__nome-input" [(ngModel)]="nome" (ngModelChange)="onNome()"
-                 (keydown.enter)="buscar()" placeholder="Nome da paróquia" aria-label="Nome da paróquia"
-                 autocomplete="off" enterkeyhint="search" maxlength="80" />
-        </div>
+    <div class="me__filtros">
+      <div class="me__nome">
+        <i class="pi pi-search" aria-hidden="true"></i>
+        <input type="search" class="me__nome-input" [(ngModel)]="nome" (ngModelChange)="onNome()"
+               (keydown.enter)="buscar()" placeholder="Nome da paróquia" aria-label="Nome da paróquia"
+               autocomplete="off" enterkeyhint="search" maxlength="80" />
       </div>
-      @if (temFiltro) {
-        <button type="button" class="me__link me__limpar" (click)="limparFiltros()">Limpar filtros</button>
-      }
+    </div>
+    @if (temFiltro) {
+      <button type="button" class="me__link me__limpar" (click)="limparFiltros()">Limpar filtros</button>
     }
     @if (mensagemGeo) {
       <p class="me__aviso" role="alert"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ mensagemGeo }}</p>
@@ -73,7 +71,7 @@
   <div class="me__resultado" aria-live="polite">
     @switch (estado) {
       @case ('inicial') {
-        <p class="me__vazio">Use sua localização ou escolha o estado para ver as celebrações.</p>
+        <p class="me__vazio">Digite o nome da paróquia (3 letras ou mais), escolha o estado ou use sua localização.</p>
       }
       @case ('localizando') {
         <p class="me__carregando"><i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Localizando você…</p>
@@ -121,7 +119,7 @@
           @if (modo === 'perto') {
             Igrejas mais próximas, até {{ raioKm }} km
           } @else {
-            {{ totalApi }} {{ totalApi === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} em {{ cidade || nomeUf() }}
+            {{ totalApi }} {{ totalApi === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} {{ cidade || uf ? 'em ' + (cidade || nomeUf()) : 'no Brasil' }}
             @if (totalPaginas > 1 || cidade) {
               <span class="me__parcial">{{ totalPaginas > 1 ? '· mostrando ' + primeiraDaPagina + ' a ' + (primeiraDaPagina + itens.length - 1) : '' }}{{ cidade && totalApi > 1 ? ' · por horário' : '' }}</span>
             }

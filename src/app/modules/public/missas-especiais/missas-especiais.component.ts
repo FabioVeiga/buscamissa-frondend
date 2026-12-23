@@ -23,6 +23,8 @@ export const RAIO_PERTO_KM = 30;
 export const PAGE_SIZE = 20;
 /** Máximo aceito pela API (PaginacaoRequest.MaxPageSize): usado para trazer a cidade inteira. */
 const PAGE_SIZE_MAX = 50;
+/** Letras mínimas para buscar só pelo nome, no país todo (regra da API: TamanhoMinimoNomeSemUf). */
+export const NOME_MIN_SEM_UF = 3;
 /** Espera depois da última tecla antes de buscar por nome. */
 export const ESPERA_NOME_MS = 400;
 
@@ -127,7 +129,7 @@ export class MissasEspeciaisComponent implements OnInit {
     this._destroyRef.onDestroy(() => this._cancelarEsperaNome());
     if (q.get('perto') === '1') {
       this.usarLocalizacao();
-    } else if (this.uf) {
+    } else if (this.podeBuscar) {
       this.modo = 'cidade';
       this._atualizarCidades();
       this.buscar(this._paginaInicial);
@@ -164,7 +166,7 @@ export class MissasEspeciaisComponent implements OnInit {
     this.dataSel = d;
     this._sincronizarUrl();
     if (this.modo === 'perto' && this.lat != null) this.buscar();
-    else if (this.modo === 'cidade' && this.uf) this.buscar();
+    else if (this.modo === 'cidade' && this.podeBuscar) this.buscar();
     else this.estado = this.estadoSemConsulta ?? 'inicial';
   }
 
@@ -184,6 +186,11 @@ export class MissasEspeciaisComponent implements OnInit {
   onNome(): void {
     this._cancelarEsperaNome();
     this._esperaNome = setTimeout(() => this.buscar(), ESPERA_NOME_MS);
+  }
+
+  /** Basta o estado ou, sem ele, um nome com letras suficientes (busca no país todo). */
+  get podeBuscar(): boolean {
+    return !!this.uf || this.nome.trim().length >= NOME_MIN_SEM_UF;
   }
 
   get temFiltro(): boolean {
@@ -227,6 +234,7 @@ export class MissasEspeciaisComponent implements OnInit {
         this.mensagemGeo = e instanceof ErroGeolocalizacao && e.motivo === 'negada'
           ? 'A localização foi bloqueada. Escolha o estado e a cidade abaixo.'
           : 'Não foi possível obter sua localização. Escolha o estado e a cidade abaixo.';
+        if (this.podeBuscar) this.buscar(); // nome ou estado já preenchidos: não deixar a tela vazia
         this._cdr.markForCheck();
       });
   }
@@ -239,7 +247,14 @@ export class MissasEspeciaisComponent implements OnInit {
     this._sincronizarUrl();
     const semConsulta = this.estadoSemConsulta;
     if (semConsulta) { this.estado = semConsulta; this.itens = []; return; }
-    if (!this.uf) { this.estado = 'inicial'; return; }
+    if (this.modo === 'perto' && this.lat == null) return; // ainda localizando: a busca vem quando a posição chegar
+    if (!this.podeBuscar) {
+      this._geracao++; // descarta resposta de uma busca anterior
+      this._esquecerCidade();
+      this.itens = [];
+      this.estado = 'inicial';
+      return;
+    }
     this.itens = [];
     this.foraDoRaio = 0;
     this.totalApi = 0;
@@ -275,7 +290,7 @@ export class MissasEspeciaisComponent implements OnInit {
     const perto = this.modo === 'perto' && this.lat != null && this.lng != null;
     const iso = this.isoSel;
     this._church.searchByFilters({
-      Uf: this.uf!,
+      Uf: this.uf ?? undefined,
       Nome: this.nome.trim() || undefined,
       Data: iso,
       SomenteEspeciais: true,

@@ -340,6 +340,44 @@ describe('MissasEspeciaisComponent', () => {
     expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José' }));
   });
 
+  it('só o nome, sem estado: busca no país todo a partir de 3 letras', () => {
+    const f = criar();
+    const c = f.componentInstance;
+    expect(f.nativeElement.querySelector('.me__nome-input')).not.toBeNull();
+    c.nome = 'Sã'; c.onNome(); jasmine.clock().tick(ESPERA_NOME_MS);
+    expect(search).not.toHaveBeenCalled();
+    expect(c.estado).toBe('inicial');
+    resposta = [igreja(1, 'São José', especialAs('20:00'))];
+    c.nome = 'São'; c.onNome(); jasmine.clock().tick(ESPERA_NOME_MS);
+    f.detectChanges();
+    expect(ultima().Uf).toBeUndefined();
+    expect(ultima().Nome).toBe('São');
+    expect(f.nativeElement.textContent).toMatch(/1 igreja com celebração\s+no Brasil/);
+    c.limparFiltros();
+    expect(c.estado).toBe('inicial');
+    expect(c.itens).toEqual([]);
+  });
+
+  it('só o nome no link: já abre buscando; escolher e limpar o estado refaz a busca', () => {
+    query = { data: '12-25', nome: 'São José' };
+    const c = criar().componentInstance;
+    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José', Data: '2026-12-25' }));
+    expect(ultima().Uf).toBeUndefined();
+    c.uf = 'MG'; c.onUf();
+    expect(ultima()).toEqual(jasmine.objectContaining({ Uf: 'MG', Nome: 'São José' }));
+    c.uf = null; c.onUf();
+    expect(ultima().Uf).toBeUndefined();
+    expect(c.estado).toBe('vazio');
+  });
+
+  it('digitar o nome enquanto localiza não interrompe a localização', () => {
+    const c = criar().componentInstance;
+    c.modo = 'perto'; c.estado = 'localizando';
+    c.nome = 'São José'; c.buscar();
+    expect(c.estado).toBe('localizando');
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it('sem filtro, nada extra vai para a API; hora de link antigo é ignorada', () => {
     query = { uf: 'SP', data: '12-24', hora: 'noite', bairro: 'Sé' };
     const c = criar().componentInstance;
