@@ -309,6 +309,9 @@ if (!arqMissaAgora || !existsSync(arqMissaAgora)) {
       const link = dia.ufs[0].cidades[0].igrejas[0].link;
       if (!html.includes(`href="${link}"`)) falhas.push(`lista de ${dia.data} ausente do HTML (sem link ${link})`);
     }
+    // O Google lê só os primeiros 2 MB do HTML. Aviso, não falha: não vale barrar o deploy.
+    const bytes = Buffer.byteLength(html);
+    if (bytes > 2 * 1024 * 1024) console.warn(`⚠ [especiais] HTML com ${bytes} bytes, acima dos 2 MB que o Google lê.`);
     algoVerificado = true;
     if (falhas.length === 0) {
       console.log('[especiais] "/missas-especiais/natal": OK — title, canonical e h1.');
