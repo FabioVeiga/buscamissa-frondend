@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { By } from '@angular/platform-browser';
+import { Select } from 'primeng/select';
 import { of, throwError } from 'rxjs';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -168,38 +170,89 @@ describe('MissasEspeciaisComponent', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
-  it('estado inteiro: mostra o total e busca a próxima página na API', () => {
+  const paginada = (total: number, tamanho: number) => (f: any) => {
+    const de = (f['Paginacao.PageIndex'] - 1) * tamanho;
+    if (de >= total) throw { status: 404 };
+    return { data: { totalItems: total, items: Array.from({ length: Math.min(tamanho, total - de) }, (_, i) => igreja(de + i + 1, `I${String(de + i + 1).padStart(3, '0')}`, especialAs('20:00'))) } };
+  };
+  const paginaNaUrl = () => (TestBed.inject(Router).navigate as jasmine.Spy).calls.mostRecent().args[1].queryParams.pagina;
+
+  it('estado inteiro: cada página vem da API e substitui a anterior', () => {
     query = { uf: 'SP', data: '12-24' };
-    respostaPorPagina = (f: any) => {
-      const pag = f['Paginacao.PageIndex'];
-      return { data: { totalItems: 30, items: Array.from({ length: pag === 1 ? 20 : 10 }, (_, i) => igreja(pag * 100 + i, `I${i}`, especialAs('20:00'))) } };
-    };
+    respostaPorPagina = paginada(30, 20);
     const f = criar();
     const c = f.componentInstance;
-    expect(f.nativeElement.textContent).toMatch(/30 igrejas com celebrações em São Paulo\s+· mostrando 20/);
-    c.carregarMais();
+    expect(f.nativeElement.textContent).toMatch(/30 igrejas com celebrações em São Paulo\s+· mostrando 1 a 20/);
+    expect(f.nativeElement.textContent).toMatch(/Página 1 de 2/);
+    c.irParaPagina(2);
+    f.detectChanges();
     expect(ultima()['Paginacao.PageIndex']).toBe(2);
-    expect(c.itens.length).toBe(30);
-    expect(c.temMais).toBeFalse();
+    expect(c.itens.map(i => i.igreja.id)).toEqual([21, 22, 23, 24, 25, 26, 27, 28, 29, 30]);
+    expect(f.nativeElement.textContent).toMatch(/mostrando 21 a 30/);
+    expect(c.temProxima).toBeFalse();
+    expect(paginaNaUrl()).toBe(2);
   });
 
-  it('cidade: traz todas as páginas, mostra 20 por vez e "Carregar mais" não volta à API', () => {
+  it('cidade: páginas de 20 sem voltar à API; filtrar volta à página 1', () => {
     query = { uf: 'SP', cidade: 'São Paulo', data: '12-24' };
-    respostaPorPagina = (f: any) => {
-      const pag = f['Paginacao.PageIndex'];
-      return { data: { totalItems: 60, items: Array.from({ length: pag === 1 ? 50 : 10 }, (_, i) => igreja(pag * 100 + i, `I${i}`, especialAs('20:00'))) } };
-    };
+    respostaPorPagina = paginada(60, 50);
     const f = criar();
     const c = f.componentInstance;
+    const vistos = [...nomes(c)];
+    c.irParaPagina(2); vistos.push(...nomes(c));
+    c.irParaPagina(3); vistos.push(...nomes(c));
+    expect(new Set(vistos).size).toBe(60);
+    expect(c.temProxima).toBeFalse();
     expect(search).toHaveBeenCalledTimes(2);
-    expect(f.nativeElement.textContent).toMatch(/60 igrejas com celebrações em São Paulo\s+· mostrando 20/);
-    c.carregarMais();
-    expect(c.itens.length).toBe(40);
-    c.carregarMais();
-    expect(c.itens.length).toBe(60);
-    expect(new Set(c.itens.map(i => i.igreja.id)).size).toBe(60);
-    expect(c.temMais).toBeFalse();
-    expect(search).toHaveBeenCalledTimes(2);
+    c.nome = 'I00'; c.buscar();
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(9);
+    expect(paginaNaUrl()).toBeNull();
+    f.detectChanges();
+    expect(f.nativeElement.querySelector('.me__paginas')).toBeNull();
+  });
+
+  it('link com página: abre nela; além do fim ou inválida, abre na primeira', () => {
+    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', pagina: '2' };
+    respostaPorPagina = paginada(30, 50);
+    const c = criar().componentInstance;
+    expect(c.pagina).toBe(2);
+    expect(c.itens.length).toBe(10);
+    c.buscar(9);
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+  });
+
+  it('estado inteiro: link com página além do fim abre na primeira', () => {
+    query = { uf: 'SP', data: '12-24', pagina: '9' };
+    respostaPorPagina = paginada(30, 20);
+    const c = criar().componentInstance;
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+  });
+
+  it('falha ao trocar de página mantém a lista e avisa', () => {
+    query = { uf: 'SP', data: '12-24' };
+    respostaPorPagina = f => { if (f['Paginacao.PageIndex'] === 2) throw { status: 500 }; return paginada(30, 20)(f); };
+    const f = criar();
+    f.componentInstance.irParaPagina(2);
+    f.detectChanges();
+    expect(f.componentInstance.pagina).toBe(1);
+    expect(f.componentInstance.itens.length).toBe(20);
+    expect(f.nativeElement.textContent).toContain('Não foi possível abrir a página');
+  });
+
+  it('perto de mim: próxima página sem igreja no raio mantém a atual e encerra', () => {
+    query = { uf: 'SP', data: '12-24' };
+    const longe = { endereco: { uf: 'SP', localidade: 'Campinas', cidadeSlug: 'campinas', bairro: 'C', latitude: -22.9, longitude: -47.06 } };
+    respostaPorPagina = f => f['Paginacao.PageIndex'] === 1 ? paginada(40, 20)(f) : { data: { totalItems: 40, items: [igreja(99, 'Longe', especialAs('20:00'), longe)] } };
+    const c = criar().componentInstance;
+    c.modo = 'perto'; c.lat = SP.lat; c.lng = SP.lng; c.buscar();
+    expect(c.temProxima).toBeTrue();
+    c.irParaPagina(2);
+    expect(c.pagina).toBe(1);
+    expect(c.itens.length).toBe(20);
+    expect(c.temProxima).toBeFalse();
   });
 
   it('cidade: ordena por horário, com empate por nome', () => {
@@ -258,7 +311,7 @@ describe('MissasEspeciaisComponent', () => {
     expect(ultima().Ordenacao).toBe(2);
     expect(c.itens.length).toBe(49);
     expect(c.foraDoRaio).toBe(1);
-    expect(c.temMais).toBeFalse();
+    expect(c.temProxima).toBeFalse();
   });
 
   it('em 26/12 a data padrão já é 31/12', () => {
@@ -268,28 +321,65 @@ describe('MissasEspeciaisComponent', () => {
     expect(ultima().Data).toBe('2026-12-31');
   });
 
-  it('cidade: nome, bairro e horário filtram sem voltar à API e vão para a URL', () => {
-    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', bairro: 'Sé', nome: ' sao jose ', hora: 'noite' };
+  it('cidade: nome e bairro filtram sem voltar à API e vão para a URL', () => {
+    query = { uf: 'SP', cidade: 'São Paulo', data: '12-24', bairro: 'Sé', nome: ' sao jose ' };
     const outroBairro = igreja(4, 'São José', especialAs('20:00')); outroBairro.endereco.bairro = 'Ipiranga';
-    resposta = [igreja(1, 'Paróquia São José', especialAs('18:00', '21:00')), igreja(2, 'São José', especialAs('18:00')), igreja(3, 'Santa Rita', especialAs('20:00')), outroBairro];
+    resposta = [igreja(1, 'Paróquia São José', especialAs('18:00', '21:00')), igreja(2, 'São Judas', especialAs('18:00')), igreja(3, 'Santa Rita', especialAs('20:00')), outroBairro];
     const c = criar().componentInstance;
     expect(c.itens.map(i => i.igreja.id)).toEqual([1]);
-    expect(c.itens[0].proxima.missa!.horario).toBe('21:00:00');
     const nav = (TestBed.inject(Router).navigate as jasmine.Spy).calls.mostRecent().args[1];
-    expect(nav.queryParams).toEqual(jasmine.objectContaining({ bairro: 'Sé', nome: 'sao jose', hora: 'noite' }));
+    expect(nav.queryParams).toEqual(jasmine.objectContaining({ bairro: 'Sé', nome: 'sao jose' }));
     c.limparFiltros();
     expect(c.itens.length).toBe(4);
     expect(search).toHaveBeenCalledTimes(1);
   });
 
-  it('estado inteiro: nome e horário vão para a API', () => {
-    query = { uf: 'SP', data: '12-24', nome: ' São José ', hora: 'noite' };
+  it('estado inteiro: nome vai para a API', () => {
+    query = { uf: 'SP', data: '12-24', nome: ' São José ' };
     criar();
-    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José', Horario: '20:00', HorarioFim: '23:59' }));
+    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José' }));
   });
 
-  it('sem filtro, nada extra vai para a API; hora inválida na URL é ignorada', () => {
-    query = { uf: 'SP', data: '12-24', hora: 'xx', bairro: 'Sé' };
+  it('só o nome, sem estado: busca no país todo a partir de 3 letras', () => {
+    const f = criar();
+    const c = f.componentInstance;
+    expect(f.nativeElement.querySelector('.me__nome-input')).not.toBeNull();
+    c.nome = 'Sã'; c.onNome(); jasmine.clock().tick(ESPERA_NOME_MS);
+    expect(search).not.toHaveBeenCalled();
+    expect(c.estado).toBe('inicial');
+    resposta = [igreja(1, 'São José', especialAs('20:00'))];
+    c.nome = 'São'; c.onNome(); jasmine.clock().tick(ESPERA_NOME_MS);
+    f.detectChanges();
+    expect(ultima().Uf).toBeUndefined();
+    expect(ultima().Nome).toBe('São');
+    expect(f.nativeElement.textContent).toMatch(/1 igreja com celebração\s+no Brasil/);
+    c.limparFiltros();
+    expect(c.estado).toBe('inicial');
+    expect(c.itens).toEqual([]);
+  });
+
+  it('só o nome no link: já abre buscando; escolher e limpar o estado refaz a busca', () => {
+    query = { data: '12-25', nome: 'São José' };
+    const c = criar().componentInstance;
+    expect(ultima()).toEqual(jasmine.objectContaining({ Nome: 'São José', Data: '2026-12-25' }));
+    expect(ultima().Uf).toBeUndefined();
+    c.uf = 'MG'; c.onUf();
+    expect(ultima()).toEqual(jasmine.objectContaining({ Uf: 'MG', Nome: 'São José' }));
+    c.uf = null; c.onUf();
+    expect(ultima().Uf).toBeUndefined();
+    expect(c.estado).toBe('vazio');
+  });
+
+  it('digitar o nome enquanto localiza não interrompe a localização', () => {
+    const c = criar().componentInstance;
+    c.modo = 'perto'; c.estado = 'localizando';
+    c.nome = 'São José'; c.buscar();
+    expect(c.estado).toBe('localizando');
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it('sem filtro, nada extra vai para a API; hora de link antigo é ignorada', () => {
+    query = { uf: 'SP', data: '12-24', hora: 'noite', bairro: 'Sé' };
     const c = criar().componentInstance;
     const p = ultima();
     expect([p.Bairro, p.Nome, p.Horario, p.HorarioFim]).toEqual([undefined, undefined, undefined, undefined]);
@@ -322,12 +412,19 @@ describe('MissasEspeciaisComponent', () => {
     expect(c.bairros).toEqual([]);
   });
 
-  it('com faixa de horário, o card abre pela missa que atende ao filtro', () => {
-    query = { uf: 'SP', data: '12-24', hora: 'noite' };
-    resposta = [igreja(1, 'A', especialAs('18:00', '20:00', '22:00'))];
-    const c = criar().componentInstance;
-    expect(c.itens[0].proxima.missa!.horario).toBe('20:00:00');
-    expect(c.itens[0].proxima.outrosHorarios).toEqual(['18h', '22h']);
+  it('bairro aparece desde o início: desativado sem cidade, ativo com cidade; não há filtro de horário', async () => {
+    query = { uf: 'SP', data: '12-24' };
+    resposta = [igreja(1, 'A', especialAs('20:00'))];
+    const f = criar();
+    const campo = () => f.debugElement.queryAll(By.directive(Select)).map(d => d.componentInstance as Select).find(x => x.ariaLabel === 'Bairro')!;
+    await f.whenStable();
+    expect(campo().disabled).toBeTrue();
+    expect(f.nativeElement.textContent).toContain('Bairro (escolha a cidade)');
+    f.componentInstance.cidade = 'São Paulo'; f.componentInstance.onCidade();
+    f.detectChanges();
+    await f.whenStable();
+    expect(campo().disabled).toBeFalse();
+    expect(f.nativeElement.querySelector('[aria-label="Horário"]')).toBeNull();
   });
 
   it('vazio com filtro oferece limpar, e limpar refaz a busca', () => {
@@ -358,7 +455,7 @@ describe('MissasEspeciaisComponent', () => {
     const c = f.componentInstance;
     c.modo = 'perto'; c.lat = SP.lat; c.lng = SP.lng; c.buscar();
     expect(c.itens.map(i => i.igreja.nome)).toEqual(['Perto']);
-    expect(c.temMais).toBeFalse();
+    expect(c.temProxima).toBeFalse();
   });
 
   it('card mostra bairro e cidade; sem bairro, mostra a cidade', () => {
