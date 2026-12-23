@@ -13,6 +13,7 @@ import {
   validarRegistro,
 } from './lib/selecionar-paroquias-prerender.mjs';
 import { tetoParoquias } from './lib/orcamento-arquivos.mjs';
+import { destinosAceitos } from './lib/destinos-redirect-detalhes.mjs';
 
 /**
  * Guard-rail do prerender (Auditoria2 / Fases 2, 2.5 e 3). Roda no postbuild, depois
@@ -583,7 +584,7 @@ if (paroquiasCache && browserDir) {
     const destinoErrado = [];
 
     for (const r of regras) {
-      const rotas = rotasPorCep.get(cepDaRegra(r));
+      const rotas = destinosAceitos(cepDaRegra(r), rotasPorCep.get(cepDaRegra(r)));
       // CEP sem paróquia elegível já virou aviso acima. Aqui não há verdade contra a
       // qual comparar o destino, então não inventamos uma falha.
       if (!rotas) continue;
