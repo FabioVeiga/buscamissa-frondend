@@ -1,5 +1,5 @@
 import {
-  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, eventoAtivo, missasEspeciaisNaData,
+  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, eventoAtivo, missasEspeciaisNaData, termoBuscaNome
 } from './missas-especiais';
 
 const d = (s: string) => new Date(`${s}T12:00:00`);
@@ -49,4 +49,29 @@ describe('missas-especiais', () => {
     expect(missasEspeciaisNaData(missas, '2026-12-24').map(m => m.horario)).toEqual(['18:00:00', '22:00:00']);
     expect(missasEspeciaisNaData(null, '2026-12-24')).toEqual([]);
   });
+});
+
+describe('termoBuscaNome', () => {
+  const casos: [string, string][] = [
+    ['Igreja São José', 'São José'],
+    ['igreja matriz de são josé', 'são josé'],
+    ['Igreja', 'Igreja'],
+    ['n sra aparecida', 'Nossa Senhora aparecida'],
+    ['N.Sra.Aparecida', 'Nossa Senhora Aparecida'],
+    ['ns de fatima', 'Nossa Senhora de fatima'],
+    ['nsa aparecida', 'Nossa Senhora aparecida'],
+    ['nsa sra do carmo', 'Nossa Senhora do carmo'],
+    ['nossa senhora do carmo', 'Nossa Senhora do carmo'],
+    ['Paróquia Sto. Antônio', 'Paróquia Santo Antônio'],
+    ['sta rita', 'Santa rita'],
+    ['s. josé', 'São josé'],
+    // Não mexe em palavras que só começam parecido.
+    ["Sant'Ana", "Sant'Ana"],
+    ['nossa', 'nossa'],
+    ['Mãe da Igreja', 'Mãe da Igreja'],
+    ['stella maris', 'stella maris'],
+    ['nsaio', 'nsaio'],
+    ['  ', ''],
+  ];
+  casos.forEach(([de, para]) => it(`"${de}" → "${para}"`, () => expect(termoBuscaNome(de)).toBe(para)));
 });

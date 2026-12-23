@@ -378,6 +378,22 @@ describe('MissasEspeciaisComponent', () => {
     expect(search).not.toHaveBeenCalled();
   });
 
+  it('nome abreviado: a API recebe por extenso e o campo e a URL guardam o digitado', () => {
+    query = { data: '12-24', nome: 'Igreja N. Sra. Aparecida' };
+    const f = criar();
+    f.detectChanges();
+    expect(ultima().Nome).toBe('Nossa Senhora Aparecida');
+    expect(f.componentInstance.nome).toBe('Igreja N. Sra. Aparecida');
+    expect(f.nativeElement.textContent).toContain('Tente só o nome do santo');
+  });
+
+  it('"igreja s" sem estado ainda é curto demais: não chama a API', () => {
+    const c = criar().componentInstance;
+    c.nome = 'igreja s'; c.onNome(); jasmine.clock().tick(ESPERA_NOME_MS);
+    expect(search).not.toHaveBeenCalled();
+    expect(c.estado).toBe('inicial');
+  });
+
   it('sem filtro, nada extra vai para a API; hora de link antigo é ignorada', () => {
     query = { uf: 'SP', data: '12-24', hora: 'noite', bairro: 'Sé' };
     const c = criar().componentInstance;

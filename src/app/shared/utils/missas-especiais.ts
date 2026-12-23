@@ -100,3 +100,20 @@ export function missasEspeciaisNaData(missas: Mass[] | null | undefined, iso: st
     .filter(m => m.tipoRecorrencia === TIPO_RECORRENCIA.DataEspecifica && (m.data ?? '').slice(0, 10) === iso)
     .sort((a, b) => (a.horario ?? '').localeCompare(b.horario ?? ''));
 }
+
+/**
+ * O que a pessoa digita → trecho como está no cadastro, que quase sempre traz o nome por extenso
+ * e raramente a palavra "Igreja": "Igreja N. Sra. Aparecida" → "Nossa Senhora Aparecida".
+ * Mantém acentos e apóstrofos: a API compara o trecho literal (só ignora acento e maiúscula).
+ */
+export function termoBuscaNome(digitado: string): string {
+  return digitado
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^igreja (?:matriz )?(?:d[aeo] )?(?=\S)/i, '')
+    .replace(/(^| )(?:(?:n|nsa|nossa)[. ]*(?:s|sra|senhora)|nsa)(?:[. ]+|$)/gi, '$1Nossa Senhora ')
+    .replace(/(^| )sto(?:[. ]+|$)/gi, '$1Santo ')
+    .replace(/(^| )sta(?:[. ]+|$)/gi, '$1Santa ')
+    .replace(/(^| )s[. ]+(?=[bcdfgjlmnpqrstvxz])/gi, '$1São ')
+    .trim();
+}
