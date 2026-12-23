@@ -100,15 +100,3 @@ export function missasEspeciaisNaData(missas: Mass[] | null | undefined, iso: st
     .filter(m => m.tipoRecorrencia === TIPO_RECORRENCIA.DataEspecifica && (m.data ?? '').slice(0, 10) === iso)
     .sort((a, b) => (a.horario ?? '').localeCompare(b.horario ?? ''));
 }
-
-export const TIPO_IGREJA_LABEL: Record<number, string> = {
-  1: 'Paróquia', 2: 'Capela', 3: 'Comunidade', 4: 'Santuário', 5: 'Basílica',
-};
-
-/** "Capela · ligada à Paróquia São José" — capela/comunidade nunca aparece como matriz. */
-export function descricaoTipoIgreja(tipo: number | null | undefined, igrejaPaiNome?: string | null): string {
-  const rotulo = tipo ? TIPO_IGREJA_LABEL[tipo] : '';
-  if (!rotulo) return '';
-  if ((tipo === 2 || tipo === 3) && igrejaPaiNome) return `${rotulo} · ligada a ${igrejaPaiNome}`;
-  return rotulo;
-}

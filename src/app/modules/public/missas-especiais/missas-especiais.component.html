@@ -126,7 +126,9 @@
             {{ itens.length }} {{ itens.length === 1 ? 'igreja mais próxima' : 'igrejas mais próximas' }}, até {{ raioKm }} km
           } @else {
             {{ temMais ? totalApi : itens.length }} {{ (temMais ? totalApi : itens.length) === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} em {{ cidade || nomeUf() }}
-            @if (temMais) { <span class="me__parcial">· mostrando {{ itens.length }}</span> }
+            @if (temMais || cidade) {
+              <span class="me__parcial">{{ temMais ? '· mostrando ' + itens.length : '' }}{{ cidade && itens.length > 1 ? ' · por horário' : '' }}</span>
+            }
           }
         </p>
         @if (modo === 'perto') {
@@ -140,7 +142,6 @@
               [proxima]="it.proxima"
               [agora]="agora"
               [rotulo]="it.rotulo"
-              [subtitulo]="it.subtitulo"
               [ocultarDiasMissa]="true"
               [ocultarSelo]="true"
               [mostrarCidade]="true"
