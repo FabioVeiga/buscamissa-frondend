@@ -1,0 +1,35 @@
+@if (lista?.dias?.length) {
+  <section class="nl" id="lista-natal" aria-labelledby="nl-titulo">
+    <h2 id="nl-titulo">Igrejas com Missa de Natal {{ lista!.ano }}</h2>
+    <p class="nl__intro">
+      Missas de 24 e de 25 de dezembro cadastradas no BuscaMissa, por estado e cidade. Toque no estado para abrir.
+      Lista atualizada em {{ atualizadaEm }}; a programação pode mudar, então confirme com a paróquia antes de ir.
+    </p>
+
+    @for (d of lista!.dias; track d.data) {
+      <h3>Missas de {{ dia(d.data) }} de dezembro{{ hoje && d.data < hoje ? ' (já passou)' : '' }}</h3>
+      <p class="nl__total">{{ d.total }} {{ d.total === 1 ? 'igreja' : 'igrejas' }}</p>
+
+      @for (e of d.ufs; track e.uf) {
+        <details class="nl__uf">
+          <summary>{{ nomeUf(e.uf) }} <span>({{ e.total }})</span></summary>
+          @for (c of e.cidades; track $index) {
+            <h4>{{ c.nome }}</h4>
+            <ul>
+              @for (ig of c.igrejas; track ig.link) {
+                <li>
+                  <a [routerLink]="ig.link">{{ ig.nome }}</a>@if (ig.bairro) {<span class="nl__bairro"> · {{ ig.bairro }}</span>}
+                  <span class="nl__horas">
+                    @for (h of ig.horarios; track $index) {
+                      <span class="nl__hora">{{ formatarHora(h.hora) }}@if (h.nota) {<small> ({{ h.nota }})</small>}</span>
+                    }
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </details>
+      }
+    }
+  </section>
+}

@@ -48,6 +48,9 @@ ajuda/*
 # Índice de busca gerado em build (reduzido do bulk de paróquias) — não versionar
 /public/busca-index.json
 
+# Lista de Natal gerada em build — não versionar
+/public/natal-lista.json
+
 # Claude Code — tooling e skills locais (não versionar, não vai para prod)
 .claude/
 

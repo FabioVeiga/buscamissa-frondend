@@ -72,8 +72,9 @@ export const FOLGA_ARQUIVOS = 150;
  *           4.405 = 1.286 paróquias + 2.726 cidades + 393 fixos. As 5 unidades a mais
  *           vêm da página /missas-especiais/natal (PR #340): o HTML prerenderizado
  *           da rota e os chunks lazy do componente (margem real 145 < 150).
+ *   - 394 — 23/12/2026: public/natal-lista.json (lista de Natal, sempre gravada).
  */
-export const ARQUIVOS_FIXOS = 393;
+export const ARQUIVOS_FIXOS = 394;
 
 /**
  * Exceção à folga mínima: `PRERENDER_ACEITAR_MARGEM=<n>` aceita UMA margem real entre

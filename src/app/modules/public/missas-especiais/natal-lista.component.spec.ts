@@ -1,0 +1,47 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { NatalListaComponent } from './natal-lista.component';
+import { LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
+
+const LISTA: ListaNatal = {
+  geradoEm: '2026-12-23T12:00:00Z', ano: 2026,
+  dias: [{
+    data: '2026-12-24', total: 1,
+    ufs: [{ uf: 'SP', total: 1, cidades: [{ nome: 'São Paulo', igrejas: [{
+      nome: 'Paróquia São José', link: '/paroquia/sp/sao-paulo/sao-jose', bairro: 'Sé',
+      horarios: [{ hora: '07:00', nota: '' }, { hora: '19:30', nota: 'Na capela' }],
+    }] }] }],
+  }],
+};
+
+describe('NatalListaComponent', () => {
+  function criar(lista: ListaNatal) {
+    TestBed.configureTestingModule({
+      imports: [NatalListaComponent],
+      providers: [provideRouter([]), { provide: LISTA_NATAL_SERVIDOR, useValue: lista }],
+    });
+    const f = TestBed.createComponent(NatalListaComponent);
+    f.detectChanges();
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('mostra igreja, cidade, bairro, horários, observação e link', () => {
+    const el = criar(LISTA);
+    const texto = el.textContent!.replace(/\s+/g, ' ');
+    for (const t of ['Missas de 24 de dezembro', 'São Paulo', 'Paróquia São José', 'Sé', '7h', '19h30', 'Na capela']) {
+      expect(texto).toContain(t);
+    }
+    expect(el.querySelector('li a')!.getAttribute('href')).toBe('/paroquia/sp/sao-paulo/sao-jose');
+  });
+
+  it('ordena os estados pelo nome, não pela sigla', () => {
+    const uf = (sigla: string) => ({ ...LISTA.dias[0].ufs[0], uf: sigla });
+    const el = criar({ ...LISTA, dias: [{ ...LISTA.dias[0], ufs: [uf('RO'), uf('RS')] }] });
+    expect([...el.querySelectorAll('summary')].map(s => s.textContent!.split('(')[0].trim()))
+      .toEqual(['Rio Grande do Sul', 'Rondônia']);
+  });
+
+  it('sem Missas cadastradas não desenha a seção', () => {
+    expect(criar({ ...LISTA, dias: [] }).querySelector('section')).toBeNull();
+  });
+});
