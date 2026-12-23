@@ -66,7 +66,7 @@
       </span>
     </div>
 
-    <app-confidence-badge *ngIf="proxima.missa as pb" [mass]="pb" class="city-card__badge" />
+    <app-confidence-badge *ngIf="!ocultarSelo && proxima.missa as pb" [mass]="pb" class="city-card__badge" />
 
     <p *ngIf="proxima.outrosHorarios.length" class="city-card__outros">
       Também neste dia: {{ outrosHorarios }}
