@@ -41,6 +41,27 @@
                   appendTo="body" ariaLabel="Cidade" />
       </div>
     }
+    @if (uf) {
+      <div class="me__filtros">
+        <div class="me__nome">
+          <i class="pi pi-search" aria-hidden="true"></i>
+          <input type="search" class="me__nome-input" [(ngModel)]="nome" (ngModelChange)="onNome()"
+                 (keydown.enter)="buscar()" placeholder="Nome da paróquia" aria-label="Nome da paróquia"
+                 autocomplete="off" enterkeyhint="search" maxlength="80" />
+        </div>
+        @if (modo === 'cidade' && cidade) {
+          <p-select [options]="bairros" [(ngModel)]="bairro" (onChange)="buscar()" [filter]="true" filterBy="label"
+                    [disabled]="!bairros.length" [showClear]="!!bairro" placeholder="Bairro" class="w-full"
+                    appendTo="body" ariaLabel="Bairro" />
+        }
+        <p-select [options]="faixas" [(ngModel)]="faixa" (onChange)="buscar()" optionLabel="label" optionValue="value"
+                  [showClear]="!!faixa" placeholder="Horário" class="w-full"
+                  appendTo="body" ariaLabel="Horário" />
+      </div>
+      @if (temFiltro) {
+        <button type="button" class="me__link me__limpar" (click)="limparFiltros()">Limpar filtros</button>
+      }
+    }
     @if (mensagemGeo) {
       <p class="me__aviso" role="alert"><i class="pi pi-info-circle" aria-hidden="true"></i> {{ mensagemGeo }}</p>
     }
@@ -84,22 +105,34 @@
       }
       @case ('vazio') {
         <div class="me__vazio">
+          @if (temFiltro) {
+            <p><strong>Nenhuma igreja encontrada com esses filtros para {{ dataSel.rotuloCurto }}.</strong></p>
+            <button type="button" class="me__btn" (click)="limparFiltros()">Limpar filtros</button>
+          } @else {
           <p><strong>Ainda não temos celebrações reunidas para {{ dataSel.rotuloCurto }}
             @if (modo === 'perto') { num raio de {{ raioKm }} km de você. } @else { em {{ cidade || nomeUf() }}. }</strong></p>
           @if (foraDoRaio > 0) {
-            <p>Há {{ foraDoRaio }} {{ foraDoRaio === 1 ? 'igreja' : 'igrejas' }} com celebração em {{ nomeUf() }}, mas a mais de {{ raioKm }} km.
-              <button type="button" class="me__link" (click)="modo = 'cidade'; buscar()">Ver no estado</button></p>
+            <p>Há celebrações em {{ nomeUf() }}, mas a mais de {{ raioKm }} km ou em igrejas sem localização cadastrada.
+              <button type="button" class="me__link" (click)="escolherModo('cidade')">Ver no estado</button></p>
           }
           <p>A programação está sendo atualizada. Confira também os horários na página da sua paróquia
             ou na <a routerLink="/">busca de Missas</a>.</p>
+          }
         </div>
       }
       @case ('ok') {
         <p class="me__contagem">
-          {{ itens.length }} {{ itens.length === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }}
-          @if (modo === 'perto') { até {{ raioKm }} km } @else { em {{ cidade || nomeUf() }} }
-          @if (temMais) { <span class="me__parcial">· mostrando {{ recebidasApi }} de {{ totalApi }} encontradas</span> }
+          @if (modo === 'perto') {
+            {{ itens.length }} {{ itens.length === 1 ? 'igreja mais próxima' : 'igrejas mais próximas' }}, até {{ raioKm }} km
+          } @else {
+            {{ temMais ? totalApi : itens.length }} {{ (temMais ? totalApi : itens.length) === 1 ? 'igreja com celebração' : 'igrejas com celebrações' }} em {{ cidade || nomeUf() }}
+            @if (temMais) { <span class="me__parcial">· mostrando {{ itens.length }}</span> }
+          }
         </p>
+        @if (modo === 'perto') {
+          <p class="me__dica">Igrejas sem localização cadastrada não aparecem aqui.
+            <button type="button" class="me__link" (click)="escolherModo('cidade')">Procurar também por cidade</button></p>
+        }
         <div class="me__lista">
           @for (it of itens; track it.igreja.id) {
             <app-church-result-card
@@ -110,6 +143,7 @@
               [subtitulo]="it.subtitulo"
               [ocultarDiasMissa]="true"
               [ocultarSelo]="true"
+              [mostrarCidade]="true"
               [userLat]="modo === 'perto' ? lat : null"
               [userLng]="modo === 'perto' ? lng : null" />
           }
@@ -117,6 +151,7 @@
         @if (temMais) {
           <button type="button" class="me__btn me__btn--sec me__mais" [disabled]="carregandoMais" (click)="carregarMais()">
             @if (carregandoMais) { <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Carregando… }
+            @else if (modo === 'perto') { Carregar mais igrejas }
             @else { Carregar mais igrejas ({{ totalApi - recebidasApi }} restantes) }
           </button>
         }

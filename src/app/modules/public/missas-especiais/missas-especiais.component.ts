@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, DestroyRef, OnInit, PLATFORM_ID, inject }
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { EMPTY, Observable, expand, reduce } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Select } from 'primeng/select';
 import { ChurchesService } from '../../../core/services/churches.service';
@@ -18,8 +19,20 @@ import {
 
 /** Acima disso, uma igreja não é "perto de você" (regra: não mostrar outra cidade como próxima). */
 export const RAIO_PERTO_KM = 30;
-/** Máximo aceito pela API (PaginacaoRequest.MaxPageSize). Mais que isso: botão "Carregar mais". */
-const PAGE_SIZE = 50;
+/** Igrejas por vez na lista; o resto vem pelo botão "Carregar mais". */
+export const PAGE_SIZE = 20;
+/** Máximo aceito pela API (PaginacaoRequest.MaxPageSize): usado só para montar a lista de bairros. */
+const PAGE_SIZE_MAX = 50;
+/** Espera depois da última tecla antes de buscar por nome. */
+export const ESPERA_NOME_MS = 400;
+
+/** Faixas de horário (limites inclusivos, como na API). Cobrem a véspera à noite e o dia 25 de manhã. */
+export const FAIXAS_HORARIO = [
+  { value: 'manha', label: 'Até 11h59', de: '00:00', ate: '11:59' },
+  { value: 'tarde', label: '12h às 17h59', de: '12:00', ate: '17:59' },
+  { value: 'inicio-noite', label: '18h às 19h59', de: '18:00', ate: '19:59' },
+  { value: 'noite', label: '20h em diante', de: '20:00', ate: '23:59' },
+];
 
 type Modo = 'perto' | 'cidade';
 type Estado = 'inicial' | 'carregando' | 'ok' | 'vazio' | 'erro' | 'encerrada' | 'futura' | 'localizando';
@@ -76,6 +89,15 @@ export class MissasEspeciaisComponent implements OnInit {
   cidades: { label: string; value: string }[] = [];
   uf: string | null = null;
   cidade: string | null = null;
+
+  readonly faixas = FAIXAS_HORARIO;
+  nome = '';
+  bairro: string | null = null;
+  faixa: string | null = null;
+  /** Só bairros com celebração na data escolhida (exige cidade). */
+  bairros: { label: string; value: string }[] = [];
+  private _chaveBairros = '';
+  private _esperaNome: ReturnType<typeof setTimeout> | null = null;
   private _enderecos: Record<string, Record<string, unknown>> | null = null;
 
   lat: number | null = null;
@@ -96,6 +118,10 @@ export class MissasEspeciaisComponent implements OnInit {
     this.dataSel = pedida ?? dataPadrao(this.evento, this.agora);
     this.uf = (q.get('uf') ?? '').toUpperCase() || null;
     this.cidade = q.get('cidade');
+    this.bairro = this.cidade ? q.get('bairro') : null;
+    this.nome = q.get('nome') ?? '';
+    this.faixa = FAIXAS_HORARIO.find(f => f.value === q.get('hora'))?.value ?? null;
+    this._destroyRef.onDestroy(() => this._cancelarEsperaNome());
     if (q.get('perto') === '1') {
       this.usarLocalizacao();
     } else if (this.uf) {
@@ -137,12 +163,33 @@ export class MissasEspeciaisComponent implements OnInit {
   }
 
   escolherModo(m: Modo): void {
+    if (m === this.modo && this.estado !== 'inicial') return;
     this.modo = m;
-    if (m === 'perto' && this.lat == null) this.usarLocalizacao();
+    if (m === 'perto' && this.lat == null) { this.usarLocalizacao(); return; }
+    this._geracao++; // descarta localização ou busca do outro modo ainda em andamento
+    this._atualizarCidades();
+    this.buscar();
   }
 
-  onUf(): void { this.cidade = null; this._atualizarCidades(); this.buscar(); }
-  onCidade(): void { this.buscar(); }
+  onUf(): void { this.cidade = null; this.bairro = null; this._atualizarCidades(); this.buscar(); }
+  onCidade(): void { this.bairro = null; this.buscar(); }
+
+  /** Digitação no campo de nome: busca sozinha depois de uma pausa. */
+  onNome(): void {
+    this._cancelarEsperaNome();
+    this._esperaNome = setTimeout(() => this.buscar(), ESPERA_NOME_MS);
+  }
+
+  get temFiltro(): boolean {
+    return !!this.nome.trim() || !!this.faixa || (this.modo === 'cidade' && !!this.bairro);
+  }
+
+  limparFiltros(): void {
+    this.nome = '';
+    this.bairro = null;
+    this.faixa = null;
+    this.buscar();
+  }
 
   usarLocalizacao(): void {
     this.modo = 'perto';
@@ -179,6 +226,7 @@ export class MissasEspeciaisComponent implements OnInit {
   }
 
   buscar(): void {
+    this._cancelarEsperaNome();
     this._sincronizarUrl();
     const semConsulta = this.estadoSemConsulta;
     if (semConsulta) { this.estado = semConsulta; this.itens = []; return; }
@@ -191,11 +239,13 @@ export class MissasEspeciaisComponent implements OnInit {
     this._pagina = 1;
     this.estado = 'carregando';
     this._carregarPagina(++this._geracao);
+    this._carregarBairros();
   }
 
   /** Próxima página da mesma busca (botão "Carregar mais"). */
   carregarMais(): void {
     if (!this.temMais || this.carregandoMais) return;
+    if (this._esperaNome != null) { this.buscar(); return; } // nome mudou: não misturar páginas de buscas diferentes
     this._pagina++;
     this.carregandoMais = true;
     this._carregarPagina(this._geracao);
@@ -204,9 +254,14 @@ export class MissasEspeciaisComponent implements OnInit {
   private _carregarPagina(geracao: number): void {
     const perto = this.modo === 'perto' && this.lat != null && this.lng != null;
     const iso = this.isoSel;
+    const faixa = FAIXAS_HORARIO.find(f => f.value === this.faixa);
     this._church.searchByFilters({
       Uf: this.uf!,
       Localidade: perto ? undefined : this.cidade ?? undefined,
+      Bairro: perto ? undefined : this.bairro ?? undefined,
+      Nome: this.nome.trim() || undefined,
+      Horario: faixa?.de,
+      HorarioFim: faixa?.ate,
       Data: iso,
       SomenteEspeciais: true,
       Ordenacao: perto ? 2 : 0,
@@ -227,9 +282,10 @@ export class MissasEspeciaisComponent implements OnInit {
           const comKm = itens.map(x => ({ x, km: distanciaKm(this.lat!, this.lng!, x.igreja.endereco?.latitude, x.igreja.endereco?.longitude) }));
           const dentro = comKm.filter(c => c.km != null && c.km <= RAIO_PERTO_KM).map(c => c.x);
           this.foraDoRaio += itens.length - dentro.length;
-          // A API ordena por distância: se a última da página já está fora do raio, as próximas também.
-          const ultimaKm = comKm.length ? comKm[comKm.length - 1].km : null;
-          this._alemDoRaio = ultimaKm != null && ultimaKm > RAIO_PERTO_KM;
+          // A API ordena por distância, com as igrejas sem coordenada no fim: se a última da página
+          // está fora do raio ou não tem coordenada, nenhuma das próximas entra.
+          const ultima = comKm[comKm.length - 1];
+          this._alemDoRaio = !!ultima && (ultima.km == null || ultima.km > RAIO_PERTO_KM);
           itens = dentro;
         }
         this.itens = [...this.itens, ...itens];
@@ -267,7 +323,11 @@ export class MissasEspeciaisComponent implements OnInit {
   private _montar(igreja: any, iso: string): Item | null {
     const especiais = missasEspeciaisNaData(igreja.missas, iso);
     if (!especiais.length) return null; // defesa: nunca mostra regular como especial
-    const [primeira, ...outras] = especiais;
+    // Com faixa de horário, o card abre pela missa que atende ao filtro; as outras viram "também neste dia".
+    const faixa = FAIXAS_HORARIO.find(f => f.value === this.faixa);
+    const hhmm = (m: { horario?: string | null }) => (m.horario ?? '').slice(0, 5);
+    const primeira = (faixa && especiais.find(m => hhmm(m) >= faixa.de && hhmm(m) <= faixa.ate)) || especiais[0];
+    const outras = especiais.filter(m => m !== primeira);
     const [h, m] = (primeira.horario ?? '00:00').split(':').map(Number);
     const inicio = new Date(`${iso}T00:00:00`);
     inicio.setHours(h, m, 0, 0);
@@ -292,6 +352,49 @@ export class MissasEspeciaisComponent implements OnInit {
       .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
   }
 
+  /** Bairros com celebração na cidade e na data, sem considerar os outros filtros. */
+  private _carregarBairros(): void {
+    const chave = this.modo === 'cidade' && this.uf && this.cidade ? `${this.uf}|${this.cidade}|${this.isoSel}` : '';
+    if (chave === this._chaveBairros) return;
+    this._chaveBairros = chave;
+    this._definirBairros([]);
+    if (!chave) return;
+    const pagina = (n: number): Observable<any> => this._church.searchByFilters({
+      Uf: this.uf!, Localidade: this.cidade!, Data: this.isoSel, SomenteEspeciais: true, Ordenacao: 0,
+      'Paginacao.PageIndex': n, 'Paginacao.PageSize': PAGE_SIZE_MAX,
+    } as any);
+    pagina(1).pipe(
+      expand((res: any, i) => {
+        const d = res?.data;
+        return d?.items?.length && (i + 1) * PAGE_SIZE_MAX < (d.totalItems ?? 0) ? pagina(i + 2) : EMPTY;
+      }),
+      reduce((nomes: string[], res: any) =>
+        nomes.concat((res?.data?.items ?? []).map((ig: any) => ig.endereco?.bairro ?? '')), []),
+      takeUntilDestroyed(this._destroyRef),
+    ).subscribe({
+      next: nomes => { if (chave === this._chaveBairros) { this._definirBairros(nomes); this._cdr.markForCheck(); } },
+      // Sem a lista, o filtro só fica indisponível; permite tentar de novo na próxima busca.
+      error: () => { if (chave === this._chaveBairros) this._chaveBairros = ''; },
+    });
+  }
+
+  private _definirBairros(nomes: string[]): void {
+    const unicos = new Map<string, string>();
+    // O bairro já escolhido (link compartilhado, troca de data) nunca some da lista.
+    for (const n of [...(this.bairro ? [this.bairro] : []), ...nomes]) {
+      const chave = normalizarTexto(n ?? '').trim();
+      if (chave && !unicos.has(chave)) unicos.set(chave, n);
+    }
+    this.bairros = [...unicos.values()]
+      .map(b => ({ label: b.trim(), value: b }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+  }
+
+  private _cancelarEsperaNome(): void {
+    if (this._esperaNome != null) clearTimeout(this._esperaNome);
+    this._esperaNome = null;
+  }
+
   private _sincronizarUrl(): void {
     if (!this.isBrowser) return;
     const perto = this.modo === 'perto';
@@ -304,6 +407,9 @@ export class MissasEspeciaisComponent implements OnInit {
         perto: perto ? '1' : null,
         uf: perto ? null : this.uf,
         cidade: perto ? null : this.cidade,
+        bairro: perto ? null : this.bairro,
+        nome: this.nome.trim() || null,
+        hora: this.faixa,
       },
     });
   }
