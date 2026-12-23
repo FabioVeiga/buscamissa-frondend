@@ -104,7 +104,13 @@ export function enxugarIgrejasCidade(igrejas: unknown, { semNulos = true }: { se
       saida['missas'] = saida['missas'].map((m) => {
         if (!ehObjeto(m)) return m;
         const missa = enxugarObjeto(m, CAMPOS_MISSA_FORA_DA_CIDADE, semNulos);
-        if (semNulos) for (const chave of CAMPOS_MISSA_FALSE_PADRAO) if (missa[chave] === false) delete missa[chave];
+        if (semNulos) {
+          for (const chave of CAMPOS_MISSA_FALSE_PADRAO) if (missa[chave] === false) delete missa[chave];
+          if (missa['observacao'] === '') delete missa['observacao'];
+          // A página mostra só o dia da validação: os microssegundos somavam 17 KB em São Paulo.
+          const validacao = missa['ultimaValidacao'];
+          if (typeof validacao === 'string') missa['ultimaValidacao'] = validacao.replace(/\.\d+/, '');
+        }
         return missa;
       });
     }
