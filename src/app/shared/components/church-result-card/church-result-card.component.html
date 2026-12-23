@@ -51,8 +51,6 @@
       </div>
     </div>
 
-    <p *ngIf="subtitulo" class="city-card__subtitulo">{{ subtitulo }}</p>
-
     <div class="city-card__meta">
       <span *ngIf="igreja.endereco?.logradouro" class="city-card__logradouro">
         {{ igreja.endereco.logradouro }}<ng-container *ngIf="igreja.endereco.numero">, {{ igreja.endereco.numero }}</ng-container><ng-container *ngIf="igreja.endereco.complemento"> – {{ igreja.endereco.complemento }}</ng-container>

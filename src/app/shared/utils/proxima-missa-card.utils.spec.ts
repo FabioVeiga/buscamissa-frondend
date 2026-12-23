@@ -214,6 +214,8 @@ describe('rótulos da próxima missa', () => {
     expect(rotuloContagem(inicio, new Date(2026, 10, 9, 17, 0))).toBe('Começa em 2h');
     expect(rotuloContagem(inicio, new Date(2026, 10, 9, 16, 30))).toBe('Começa em 2h30');
     expect(rotuloContagem(inicio, new Date(2026, 10, 9, 15, 59))).toBe('');
+    expect(rotuloContagem(inicio, inicio)).toBe('Começa em 1 min');
+    expect(rotuloContagem(inicio, new Date(2026, 10, 9, 19, 1))).toBe('');
   });
 });
 
