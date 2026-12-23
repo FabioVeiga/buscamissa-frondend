@@ -38,6 +38,10 @@ export const CAMPOS_MISSA_FORA_DA_CIDADE = [
   'nivelConfianca',
   'scoreConfianca',
   'descricaoRecorrencia',
+  // A cidade não lê o id da missa (35 KB em São Paulo).
+  'id',
+  // A cidade não mostra a observação da missa; o detalhe da paróquia busca o próprio endpoint.
+  'observacao',
 ] as const;
 
 /**
@@ -54,6 +58,15 @@ export const CAMPOS_MISSA_FALSE_PADRAO = ['substituiMissasDoDia'] as const;
  * lista de PERMISSÃO: o objeto é pequeno e todo o uso está mapeado.
  */
 export const CAMPOS_ENDERECO_DA_CIDADE = ['bairro', 'latitude', 'longitude', 'uf', 'cidadeSlug'] as const;
+
+/**
+ * Missa de data única que já passou: a cidade não a mostra, e elas só se acumulariam.
+ * A folga de um dia cobre o build em UTC e o visitante em fuso atrás.
+ */
+function dataJaPassou(data: unknown): boolean {
+  if (typeof data !== 'string') return false;
+  return data.slice(0, 10) < new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+}
 
 type Objeto = Record<string, unknown>;
 
@@ -101,12 +114,11 @@ export function enxugarIgrejasCidade(igrejas: unknown, { semNulos = true }: { se
     const saida = enxugarObjeto(igreja, CAMPOS_IGREJA_FORA_DA_CIDADE, semNulos);
     if (ehObjeto(saida['endereco'])) saida['endereco'] = enderecoDaCidade(saida['endereco'], semNulos);
     if (Array.isArray(saida['missas'])) {
-      saida['missas'] = saida['missas'].map((m) => {
+      saida['missas'] = saida['missas'].filter((m) => !(ehObjeto(m) && dataJaPassou(m['data']))).map((m) => {
         if (!ehObjeto(m)) return m;
         const missa = enxugarObjeto(m, CAMPOS_MISSA_FORA_DA_CIDADE, semNulos);
         if (semNulos) {
           for (const chave of CAMPOS_MISSA_FALSE_PADRAO) if (missa[chave] === false) delete missa[chave];
-          if (missa['observacao'] === '') delete missa['observacao'];
           // A página mostra só o dia da validação: os microssegundos somavam 17 KB em São Paulo.
           const validacao = missa['ultimaValidacao'];
           if (typeof validacao === 'string') missa['ultimaValidacao'] = validacao.replace(/\.\d+/, '');
