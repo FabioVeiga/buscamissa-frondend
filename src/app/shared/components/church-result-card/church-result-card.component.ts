@@ -63,6 +63,8 @@ export class ChurchResultCardComponent implements OnInit {
   @Input() ocultarDiasMissa = false;
   /** Esconde o selo de confiança ("Confirmado") — os horários especiais vêm de divulgações coletadas. */
   @Input() ocultarSelo = false;
+  /** Mostra "Bairro, Cidade/UF" do endereço da própria igreja — para listas que misturam cidades. */
+  @Input() mostrarCidade = false;
   @Input() showBadgeDestaque = false;
 
   @Output() churchClick = new EventEmitter<any>();
