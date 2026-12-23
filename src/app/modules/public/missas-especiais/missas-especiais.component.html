@@ -102,7 +102,7 @@
           @if (temFiltro) {
             <p><strong>Nenhuma igreja encontrada com esses filtros para {{ dataSel.rotuloCurto }}.</strong></p>
             @if (nome.trim()) {
-              <p>Tente só o nome do santo ou da padroeira, como “aparecida” ou “são josé”. A cidade se escolhe nos campos acima.</p>
+              <p>Tente só o nome do santo ou da padroeira, como “aparecida” ou “são josé”.@if (modo === 'cidade') { A cidade se escolhe nos campos acima.}</p>
             }
             <button type="button" class="me__btn" (click)="limparFiltros()">Limpar filtros</button>
           } @else {
