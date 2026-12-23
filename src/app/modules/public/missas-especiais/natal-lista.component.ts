@@ -1,10 +1,11 @@
-import { ChangeDetectorRef, Component, OnInit, PLATFORM_ID, TransferState, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { STATES } from '../../../core/constants/states';
 import { isoLocal } from '../../../shared/utils/missas-especiais';
 import { formatarHora } from '../../../shared/utils/recorrencia-missa';
-import { CHAVE_LISTA_NATAL, LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
+import { LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
+import { lerListaDoHtml } from './natal-lista-html';
 
 /**
  * Lista de igrejas com Missa em 24 e 25/12, no HTML prerenderizado. Retrato do momento do
@@ -18,7 +19,7 @@ import { CHAVE_LISTA_NATAL, LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lis
   styleUrl: './natal-lista.component.scss',
 })
 export class NatalListaComponent implements OnInit {
-  private _estado = inject(TransferState);
+  private _host: ElementRef<HTMLElement> = inject(ElementRef);
   private _servidor = inject(LISTA_NATAL_SERVIDOR, { optional: true });
   private _cdr = inject(ChangeDetectorRef);
   private _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
@@ -30,12 +31,10 @@ export class NatalListaComponent implements OnInit {
 
   ngOnInit(): void {
     if (this._isBrowser) this.hoje = isoLocal(new Date());
-    this.lista = this._porNomeDoEstado(this._estado.get(CHAVE_LISTA_NATAL, null) ?? this._servidor);
-    if (!this._isBrowser) {
-      if (this.lista) this._estado.set(CHAVE_LISTA_NATAL, this.lista);
-    } else if (!this.lista) {
-      void this._baixar(); // navegação dentro do site, sem HTML prerenderizado
-    }
+    // No navegador os dados vêm do próprio HTML prerenderizado (ver lerListaDoHtml).
+    this.lista = this._porNomeDoEstado(
+      this._servidor ?? (this._isBrowser ? lerListaDoHtml(this._host.nativeElement) : null));
+    if (this._isBrowser && !this.lista) void this._baixar(); // navegação dentro do site
   }
 
   private async _baixar(): Promise<void> {
