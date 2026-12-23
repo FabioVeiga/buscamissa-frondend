@@ -141,7 +141,7 @@ describe('enxugarIgrejasCidade', () => {
       expect(campo in alfa).withContext(campo).toBeTrue();
     }
     const mensal = beta.missas[0];
-    for (const campo of ['id', 'diaSemana', 'horario', 'tipoRecorrencia', 'semanasDoMes', 'statusConfianca', 'ultimaValidacao', 'fontePrincipal']) {
+    for (const campo of ['diaSemana', 'horario', 'tipoRecorrencia', 'semanasDoMes', 'statusConfianca', 'ultimaValidacao', 'fontePrincipal']) {
       expect(campo in mensal).withContext(campo).toBeTrue();
     }
     expect(beta.missas[1].diaDoMes).toBe(13);
@@ -151,8 +151,6 @@ describe('enxugarIgrejasCidade', () => {
 
   it('com semNulos (padrão) tira só as chaves null; arrays vazias e strings vazias ficam', () => {
     const [alfa, beta, , delta] = enxugarIgrejasCidade(baseFicticia()) as any[];
-    expect('observacao' in alfa.missas[0]).toBeFalse();
-    expect(alfa.missas[1].observacao).toBe('Missa com crianças');
     expect('ultimaValidacao' in alfa.missas[2]).toBeFalse();
     expect('complemento' in alfa.endereco).toBeFalse();
     expect('latitude' in beta.endereco).toBeFalse();
@@ -162,7 +160,7 @@ describe('enxugarIgrejasCidade', () => {
 
   it('com semNulos: false mantém os null', () => {
     const [alfa, beta] = enxugarIgrejasCidade(baseFicticia(), { semNulos: false }) as any[];
-    expect(alfa.missas[0].observacao).toBeNull();
+    expect(alfa.missas[0].data).toBeNull();
     expect(beta.endereco.latitude).toBeNull();
     expect(alfa.missas[0].substituiMissasDoDia).toBeFalse();
   });
@@ -220,10 +218,12 @@ describe('enxugarIgrejasCidade', () => {
   });
 
   it('a JSON enxuta não traz nenhum dos campos removidos', () => {
-    const json = JSON.stringify(enxugarIgrejasCidade(baseFicticia()));
-    for (const campo of [...CAMPOS_IGREJA_FORA_DA_CIDADE, ...CAMPOS_MISSA_FORA_DA_CIDADE]) {
-      expect(json).withContext(campo).not.toContain(`"${campo}"`);
-    }
+    const igrejas = enxugarIgrejasCidade(baseFicticia()) as any[];
+    const json = JSON.stringify(igrejas);
+    for (const campo of CAMPOS_IGREJA_FORA_DA_CIDADE) expect(json).withContext(campo).not.toContain(`"${campo}"`);
+    // `id` sai só da missa; o da igreja continua sendo usado.
+    const missas = JSON.stringify(igrejas.map((i) => i.missas));
+    for (const campo of CAMPOS_MISSA_FORA_DA_CIDADE) expect(missas).withContext(campo).not.toContain(`"${campo}"`);
   });
 });
 
@@ -340,10 +340,18 @@ describe('CityComponent — paridade de render com o estado enxuto (A2)', () => 
     f.destroy();
   });
 
-  it('tira os microssegundos da validação e a observação vazia', () => {
+  it('tira os microssegundos da validação e a observação', () => {
     const [igreja] = enxugarIgrejasCidade([
-      { missas: [{ observacao: '', ultimaValidacao: '2026-10-01T12:00:00.286465' }] },
+      { missas: [{ observacao: 'Na capela', ultimaValidacao: '2026-10-01T12:00:00.286465' }] },
     ]) as any[];
     expect(igreja.missas[0]).toEqual({ ultimaValidacao: '2026-10-01T12:00:00' });
+  });
+
+  it('tira a missa de data única já passada e mantém as de hoje em diante', () => {
+    const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+    const [igreja] = enxugarIgrejasCidade([
+      { missas: [{ data: dia(-3) }, { data: dia(0) }, { data: dia(5) }, { diaSemana: 0 }] },
+    ]) as any[];
+    expect(igreja.missas).toEqual([{ data: dia(0) }, { data: dia(5) }, { diaSemana: 0 }]);
   });
 });
