@@ -1,4 +1,4 @@
-import { InjectionToken, makeStateKey } from '@angular/core';
+import { InjectionToken } from '@angular/core';
 
 /** Formato de public/natal-lista.json (ver scripts/lib/lista-natal.mjs). */
 export interface ListaNatal {
@@ -18,6 +18,5 @@ export interface ListaNatal {
   }[];
 }
 
-export const CHAVE_LISTA_NATAL = makeStateKey<ListaNatal>('lista-natal');
 /** Só no servidor (app.config.server.ts): a lista lida do disco durante o prerender. */
 export const LISTA_NATAL_SERVIDOR = new InjectionToken<ListaNatal | null>('lista-natal-servidor');

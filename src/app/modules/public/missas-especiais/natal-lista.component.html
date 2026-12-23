@@ -1,5 +1,6 @@
 @if (lista?.dias?.length) {
-  <section class="nl" id="lista-natal" aria-labelledby="nl-titulo">
+  <section class="nl" id="lista-natal" aria-labelledby="nl-titulo"
+           [attr.data-ano]="lista!.ano" [attr.data-gerado]="lista!.geradoEm">
     <h2 id="nl-titulo">Igrejas com Missa de Natal {{ lista!.ano }}</h2>
     <p class="nl__intro">
       Missas de 24 e de 25 de dezembro cadastradas no BuscaMissa, por estado e cidade. Toque no estado para abrir.
@@ -11,7 +12,7 @@
       <p class="nl__total">{{ d.total }} {{ d.total === 1 ? 'igreja' : 'igrejas' }}</p>
 
       @for (e of d.ufs; track e.uf) {
-        <details class="nl__uf">
+        <details class="nl__uf" [attr.data-dia]="d.data" [attr.data-uf]="e.uf">
           <summary>{{ nomeUf(e.uf) }} <span>({{ e.total }})</span></summary>
           @for (c of e.cidades; track $index) {
             <h4>{{ c.nome }}</h4>

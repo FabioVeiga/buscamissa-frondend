@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NatalListaComponent } from './natal-lista.component';
 import { LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
+import { lerListaDoHtml } from './natal-lista-html';
 
 const LISTA: ListaNatal = {
   geradoEm: '2026-12-23T12:00:00Z', ano: 2026,
@@ -39,6 +40,23 @@ describe('NatalListaComponent', () => {
     const el = criar({ ...LISTA, dias: [{ ...LISTA.dias[0], ufs: [uf('RO'), uf('RS')] }] });
     expect([...el.querySelectorAll('summary')].map(s => s.textContent!.split('(')[0].trim()))
       .toEqual(['Rio Grande do Sul', 'Rondônia']);
+  });
+
+  it('relê do HTML exatamente os dados que desenhou (hidratação sem duplicar)', () => {
+    const el = criar(LISTA);
+    expect(lerListaDoHtml(el)).toEqual(LISTA);
+  });
+
+  it('no navegador, usa o HTML já desenhado, sem baixar o arquivo', () => {
+    const servidor = criar(LISTA);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [NatalListaComponent], providers: [provideRouter([])] });
+    const baixar = spyOn(window, 'fetch');
+    const f = TestBed.createComponent(NatalListaComponent);
+    f.nativeElement.innerHTML = servidor.innerHTML;
+    f.componentInstance.ngOnInit();
+    expect(f.componentInstance.lista).toEqual(LISTA);
+    expect(baixar).not.toHaveBeenCalled();
   });
 
   it('sem Missas cadastradas não desenha a seção', () => {
