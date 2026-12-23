@@ -36,7 +36,7 @@ function baseFicticia(): any[] {
     semanasDoMes: null,
     descricaoRecorrencia: 'Toda semana',
     fontePrincipal: 1,
-    ultimaValidacao: '2026-10-01T12:00:00',
+    ultimaValidacao: '2026-10-01T12:00:00.286465',
     statusConfianca: 2,
     scoreConfianca: 80,
     nivelConfianca: 'Alto',
@@ -338,5 +338,12 @@ describe('CityComponent — paridade de render com o estado enxuto (A2)', () => 
     const ids = Array.from(el.querySelectorAll('[id]')).map((n) => n.id);
     expect(new Set(ids).size).toBe(ids.length);
     f.destroy();
+  });
+
+  it('tira os microssegundos da validação e a observação vazia', () => {
+    const [igreja] = enxugarIgrejasCidade([
+      { missas: [{ observacao: '', ultimaValidacao: '2026-10-01T12:00:00.286465' }] },
+    ]) as any[];
+    expect(igreja.missas[0]).toEqual({ ultimaValidacao: '2026-10-01T12:00:00' });
   });
 });
