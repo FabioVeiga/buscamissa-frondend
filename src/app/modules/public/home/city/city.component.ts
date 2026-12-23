@@ -1,3 +1,4 @@
+import { EVENTOS_ESPECIAIS, EventoEspecial, eventoAtivo } from '../../../../shared/utils/missas-especiais';
 import { datasSubstituidas, ehSemanal, ocorreNoDia, ocorreNoFimDeSemana } from '../../../../shared/utils/recorrencia-missa';
 import { Component, DestroyRef, inject, OnDestroy, OnInit, PLATFORM_ID } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
@@ -106,6 +107,10 @@ export class CityComponent implements OnInit, OnDestroy {
       lng: ig.endereco?.longitude ?? null,
     }));
   }
+  /** Evento especial em temporada (faixa abaixo do título), ou null. Decidida pelo
+   *  relógio no servidor e no navegador, como na Home: o prerender já a assa (sem CLS). */
+  protected faixaEspecial: EventoEspecial | null = EVENTOS_ESPECIAIS.find(e => eventoAtivo(e, new Date())) ?? null;
+
   get diaHoje(): number { return new Date().getDay(); }
   get diaAmanha(): number { return (new Date().getDay() + 1) % 7; }
 
