@@ -302,6 +302,13 @@ if (!arqMissaAgora || !existsSync(arqMissaAgora)) {
     if (!titulo || titulo === 'BuscaMissa | Encontre ou cadastre missas') falhas.push(`<title> ausente ou genérico: "${titulo}"`);
     if (canonical !== 'https://buscamissa.com.br/missas-especiais/natal') falhas.push(`canonical errado ou ausente: "${canonical}"`);
     if (!/<h1[\s>]/.test(html)) falhas.push('<h1> ausente');
+    // Com Missas de Natal no cadastro, a lista tem de estar no HTML, com links.
+    const listaArq = join(process.cwd(), 'public', 'natal-lista.json');
+    const lista = existsSync(listaArq) ? JSON.parse(readFileSync(listaArq, 'utf-8')) : null;
+    for (const dia of lista?.dias ?? []) {
+      const link = dia.ufs[0].cidades[0].igrejas[0].link;
+      if (!html.includes(`href="${link}"`)) falhas.push(`lista de ${dia.data} ausente do HTML (sem link ${link})`);
+    }
     algoVerificado = true;
     if (falhas.length === 0) {
       console.log('[especiais] "/missas-especiais/natal": OK — title, canonical e h1.');

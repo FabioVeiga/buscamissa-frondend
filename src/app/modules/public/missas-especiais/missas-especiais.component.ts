@@ -8,6 +8,7 @@ import { Select } from 'primeng/select';
 import { ChurchesService } from '../../../core/services/churches.service';
 import { ErroGeolocalizacao, GeolocationService } from '../../../core/services/geolocation.service';
 import { STATES } from '../../../core/constants/states';
+import { NatalListaComponent } from './natal-lista.component';
 import { ChurchResultCardComponent } from '../../../shared/components/church-result-card/church-result-card.component';
 import { ProximaMissaCard } from '../../../shared/utils/proxima-missa-card.utils';
 import { formatarHora } from '../../../shared/utils/recorrencia-missa';
@@ -47,7 +48,7 @@ interface Item {
 @Component({
   selector: 'app-missas-especiais',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, Select, ChurchResultCardComponent],
+  imports: [CommonModule, RouterModule, FormsModule, Select, ChurchResultCardComponent, NatalListaComponent],
   templateUrl: './missas-especiais.component.html',
   styleUrl: './missas-especiais.component.scss',
 })
@@ -356,6 +357,8 @@ export class MissasEspeciaisComponent implements OnInit {
     } catch { /* cancelado */ }
   }
   copiado = false;
+
+  irParaLista(): void { document.getElementById('lista-natal')?.scrollIntoView({ block: 'start' }); }
 
   trackItem = (_: number, x: Item) => x.igreja.id;
 

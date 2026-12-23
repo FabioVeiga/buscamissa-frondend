@@ -1,8 +1,9 @@
 <section class="me">
   <header class="me__topo">
     <a routerLink="/" class="me__voltar"><i class="pi pi-arrow-left" aria-hidden="true"></i> Início</a>
-    <h1 class="me__titulo">{{ evento.titulo }}</h1>
+    <h1 class="me__titulo">Missa de Natal 2026 e Ano-Novo</h1>
     <p class="me__sub">Encontre onde e quando haverá Missa nas datas do Natal e do Ano-Novo.</p>
+    <a class="me__link" [routerLink]="[]" fragment="lista-natal" queryParamsHandling="preserve" (click)="irParaLista()">Ver a lista de Missas de 24 e 25 de dezembro</a>
   </header>
 
   <!-- Datas: chips roláveis no mobile -->
@@ -170,4 +171,6 @@
       </button>
     }
   </aside>
+
+  <app-natal-lista />
 </section>
