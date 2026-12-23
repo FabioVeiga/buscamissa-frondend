@@ -61,6 +61,8 @@ export class ChurchResultCardComponent implements OnInit {
   @Input() subtitulo = "";
   /** Esconde "Missa: domingo, quarta..." (dias regulares) — na página de Missas especiais. */
   @Input() ocultarDiasMissa = false;
+  /** Esconde o selo de confiança ("Confirmado") — os horários especiais vêm de divulgações coletadas. */
+  @Input() ocultarSelo = false;
   @Input() showBadgeDestaque = false;
 
   @Output() churchClick = new EventEmitter<any>();
