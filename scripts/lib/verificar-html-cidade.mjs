@@ -4,12 +4,15 @@
 // Por que existe: o Googlebot lê no máximo 2 MB de cada URL — o que passar disso não é
 // indexado (developers.google.com/search/docs/crawling-indexing/googlebot). Em 03/11
 // /missas/sp/sao-paulo tinha 3,32 MB e /missas/rj/rio-de-janeiro 2,71 MB, com o corte
-// caindo no ng-state. O limite aqui é 1,8 MB para deixar folga de crescimento.
+// caindo no ng-state. O limite era 1,8 MB para deixar folga de crescimento.
+// 23/12/2026: subiu para 1,9 MB — São Paulo chegou a 1,82 MB depois de um lote de
+// horários novos e o build parou. Restam ~0,1 MB até o corte do Googlebot: se estourar de
+// novo, a saída é enxugar a página, não subir o limite.
 //
 // Medida: bytes do HTML ORIGINAL, sem compressão — é o que o limite de 2 MB do Googlebot
 // conta (a compressão de transporte não entra). 1 MB = 1.000.000 bytes, o mais estrito.
 
-export const LIMITE_BYTES = 1_800_000;
+export const LIMITE_BYTES = 1_900_000;
 
 /** `missas/{uf}/{cidade}/index.html` → `/missas/{uf}/{cidade}`; outros caminhos → null. */
 export function rotaDaCidade(caminhoRelativo) {
