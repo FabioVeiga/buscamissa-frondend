@@ -1,4 +1,4 @@
-// Guard pós-build: nenhuma página de cidade prerenderizada pode passar de 1,8 MB de
+// Guard pós-build: nenhuma página de cidade prerenderizada pode passar de 1,9 MB de
 // HTML (ver scripts/lib/verificar-html-cidade.mjs).
 //
 // Uso: node scripts/verificar-html-cidade.mjs

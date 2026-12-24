@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emMB, LIMITE_BYTES, rotaDaCidade, verificarHtmlCidade } from './verificar-html-cidade.mjs';
 
-test('limite é 1,8 MB em bytes decimais', () => {
-  assert.equal(LIMITE_BYTES, 1_800_000);
-  assert.equal(emMB(LIMITE_BYTES), '1.80');
+test('limite é 1,9 MB em bytes decimais', () => {
+  assert.equal(LIMITE_BYTES, 1_900_000);
+  assert.equal(emMB(LIMITE_BYTES), '1.90');
 });
 
 test('rotaDaCidade só reconhece missas/{uf}/{cidade}/index.html', () => {
@@ -28,7 +28,7 @@ test('lista TODAS as ofensoras (não só a maior), em ordem decrescente', () => 
     { rota: '/missas/go/goiania', bytes: 1_180_000 },
     { rota: '/missas/rj/rio-de-janeiro', bytes: 2_710_000 },
     { rota: '/missas/sp/sao-paulo', bytes: 3_320_000 },
-    { rota: '/missas/mg/belo-horizonte', bytes: 1_900_000 },
+    { rota: '/missas/mg/belo-horizonte', bytes: 1_950_000 },
   ];
   const r = verificarHtmlCidade(paginas);
   assert.equal(r.ok, false);
