@@ -514,3 +514,174 @@ describe('CityComponent — nome da cidade só da API', () => {
     expect(fixture.nativeElement.querySelector('.city-nome-reservado')).toBeNull();
   });
 });
+
+/**
+ * Só São Paulo passa do tamanho que o Googlebot lê: lá, 100 cartões completos e o
+ * restante em lista compacta. Todas as outras cidades continuam só com cartões.
+ */
+describe('CityComponent — lista compacta só em São Paulo', () => {
+  let fixture: ComponentFixture<CityComponent>;
+  let c: CityComponent;
+
+  /** Nº 1..n, já na ordem A→Z. A última tem a única missa de quinta. */
+  const igrejas = (n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const num = String(i + 1).padStart(3, '0');
+      return {
+        id: i + 1,
+        nome: `Paróquia ${num}`,
+        slug: `paroquia-${num}`,
+        nomeUnico: `unico-${num}`,
+        imagemUrl: null,
+        endereco: { bairro: `Bairro ${num}`, latitude: -23.5, longitude: -46.6 },
+        missas: [{ diaSemana: i === n - 1 ? 4 : 0, horario: '19:00:00' }],
+      };
+    });
+
+  const resposta = (lista: any[]) => ({ data: { cidade: 'São Paulo', igrejas: lista, seo: {} } });
+
+  const montar = (
+    resposta$: Observable<any>,
+    { uf = 'sp', cidade = 'sao-paulo', plataforma = 'browser' } = {},
+  ) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [CityComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: PLATFORM_ID, useValue: plataforma },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            params: of({ uf, cidade }),
+            queryParams: of({}),
+            snapshot: { params: { uf, cidade }, queryParams: {}, data: {} },
+          },
+        },
+        { provide: ChurchesService, useValue: { getByCidade: () => resposta$ } },
+      ],
+    });
+    fixture = TestBed.createComponent(CityComponent);
+    c = fixture.componentInstance;
+    fixture.detectChanges();
+  };
+
+  const todos = (s: string) => Array.from(fixture.nativeElement.querySelectorAll(s)) as HTMLElement[];
+  const cartoes = () => todos('app-city-card').length;
+  const linhas = () => todos('.city-mais__item');
+  const nomes = () => todos('.city-card__nome, .city-mais__nome').map((e) => e.textContent!.trim());
+  const links = () => todos('a.city-card__nome, a.city-mais__nome').map((e) => e.getAttribute('href'));
+
+  for (const plataforma of ['server', 'browser']) {
+    it(`515 igrejas (${plataforma}): 100 cartões, 415 linhas, todos os nomes e links no HTML`, () => {
+      montar(of(resposta(igrejas(515))), { plataforma });
+
+      expect(cartoes()).toBe(100);
+      expect(linhas().length).toBe(415);
+      expect(new Set(nomes()).size).toBe(515);
+      expect(links().sort()).toEqual(
+        igrejas(515).map((i) => `/paroquia/sp/sao-paulo/${i.slug}`).sort(),
+      );
+    });
+  }
+
+  it('linha compacta: bairro e cidade; sem bairro, só a cidade; sem slug, link legado', () => {
+    const lista: any[] = igrejas(102);
+    delete lista[101].endereco.bairro;
+    delete lista[101].slug;
+    montar(of(resposta(lista)));
+    c.setOrdenacao('az');
+    fixture.detectChanges();
+
+    const [primeira, segunda] = linhas();
+    expect(primeira.querySelector('.city-mais__local')!.textContent!.trim()).toBe('Bairro 101, São Paulo/SP');
+    expect(segunda.querySelector('.city-mais__local')!.textContent!.trim()).toBe('São Paulo/SP');
+    expect(segunda.querySelector('a')!.getAttribute('href')).toBe('/igrejas/unico-102');
+    expect(primeira.querySelector('button, img, app-confidence-badge')).toBeNull();
+    expect(primeira.querySelector('.city-mais__horarios')!.textContent!.trim()).toBe('Dom 19h (não validado)');
+    expect(todos('.city-mais h2').map((h) => h.textContent!.trim())).toEqual(['Mais igrejas em São Paulo']);
+  });
+
+  it('igreja sem missa não ganha linha de horário vazia', () => {
+    const lista: any[] = igrejas(101);
+    lista[100].missas = [];
+    montar(of(resposta(lista)));
+    c.setOrdenacao('az');
+    fixture.detectChanges();
+
+    expect(linhas().length).toBe(1);
+    expect(linhas()[0].querySelector('.city-mais__horarios')).toBeNull();
+  });
+
+  it('filtro de dia acha igreja das últimas 415 e a mostra como cartão; limpar devolve as 515', () => {
+    montar(of(resposta(igrejas(515))));
+    // A → Z: a ordem por "próxima missa" muda com o dia em que o teste roda.
+    c.setOrdenacao('az');
+    fixture.detectChanges();
+    expect(links().slice(0, 100)).not.toContain('/paroquia/sp/sao-paulo/paroquia-515');
+
+    c.setDia(4);
+    fixture.detectChanges();
+    expect(nomes()).toEqual(['Paróquia 515']);
+    expect(cartoes()).toBe(1);
+    expect(linhas().length).toBe(0);
+
+    c.limparFiltros();
+    fixture.detectChanges();
+    expect(cartoes() + linhas().length).toBe(515);
+  });
+
+  it('ordenação Z → A vale para a lista inteira', () => {
+    montar(of(resposta(igrejas(515))));
+    c.setOrdenacao('za');
+    fixture.detectChanges();
+
+    expect(nomes()[0]).toBe('Paróquia 515');
+    expect(nomes()[514]).toBe('Paróquia 001');
+  });
+
+  it('revalidação da API: nada se perde nem duplica', () => {
+    const rede = new Subject<any>();
+    montar(rede);
+    rede.next(resposta(igrejas(515)));
+    fixture.detectChanges();
+    rede.next(resposta(igrejas(516)));
+    fixture.detectChanges();
+
+    expect(cartoes()).toBe(100);
+    expect(linhas().length).toBe(416);
+    expect(new Set(links()).size).toBe(516);
+  });
+
+  it('com até 100 igrejas não há lista compacta', () => {
+    montar(of(resposta(igrejas(100))));
+    expect(cartoes()).toBe(100);
+    expect(todos('.city-mais').length).toBe(0);
+  });
+
+  for (const local of [
+    { uf: 'rj', cidade: 'rio-de-janeiro' },
+    { uf: 'pb', cidade: 'sao-paulo' },
+  ]) {
+    it(`${local.uf}/${local.cidade} continua só com cartões e com a FAQ de sempre`, () => {
+      montar(of(resposta(igrejas(150))), local);
+      expect(cartoes()).toBe(150);
+      expect(todos('.city-mais').length).toBe(0);
+      expect(c.faqs[0].resposta).toContain('cada uma das 150 paróquias');
+    });
+  }
+
+  it('a FAQ de São Paulo não promete o horário de todas na lista', () => {
+    montar(of(resposta(igrejas(515))));
+    const texto = c.faqs.map((f) => f.resposta).join(' ');
+
+    expect(texto).not.toContain('cada uma das 515');
+    expect(texto).not.toContain('Veja os horários na lista abaixo');
+    expect(c.faqs[0].resposta).toContain('515 paróquias');
+    expect(c.faqs[0].resposta).toContain('horários resumidos');
+    expect(c.faqs[1].resposta).toContain('514 paróquias');
+  });
+});
