@@ -118,7 +118,7 @@
 
       <!-- Resultados -->
       <ng-container *ngIf="!isLoading">
-        <ng-container *ngFor="let igreja of igrejasFiltradas; let i = index; trackBy: trackByIgrejaId">
+        <ng-container *ngFor="let igreja of cartoes; let i = index; trackBy: trackByIgrejaId">
         <app-city-card
           [igreja]="igreja"
           [proximaMissa]="proximaMissa(igreja)"
@@ -136,6 +136,18 @@
         />
         <app-anuncio *ngIf="i === 2 || (i === igrejasFiltradas.length - 1 && igrejasFiltradas.length < 3)" posicao="fim_resultados" />
         </ng-container>
+
+        <!-- Só São Paulo: as demais igrejas em lista compacta, todas já no HTML. -->
+        <section *ngIf="compactas.length" class="city-mais" aria-labelledby="city-mais-titulo">
+          <h2 id="city-mais-titulo" class="city-mais__titulo">Mais igrejas em {{ cidadeNome }}</h2>
+          <ul class="city-mais__lista">
+            <li *ngFor="let igreja of compactas; trackBy: trackByIgrejaId" class="city-mais__item">
+              <a [routerLink]="igreja.link" class="city-mais__nome" (click)="onChurchClick(igreja)">{{ igreja.nome }}</a>
+              <span class="city-mais__local">{{ igreja.local }}</span>
+              <span *ngIf="igreja.horarios" class="city-mais__horarios">{{ igreja.horarios }}</span>
+            </li>
+          </ul>
+        </section>
 
         <!-- Vazio por filtro -->
         <div *ngIf="!igrejasFiltradas.length && igrejas.length" class="city-vazio">
