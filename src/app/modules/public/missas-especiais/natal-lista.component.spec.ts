@@ -7,7 +7,7 @@ import { lerListaDoHtml } from './natal-lista-html';
 const LISTA: ListaNatal = {
   geradoEm: '2026-12-23T12:00:00Z', ano: 2026,
   dias: [{
-    data: '2026-12-24', total: 1,
+    data: '2026-12-31', total: 1,
     ufs: [{ uf: 'SP', total: 1, cidades: [{ nome: 'São Paulo', igrejas: [{
       nome: 'Paróquia São José', link: '/paroquia/sp/sao-paulo/sao-jose', bairro: 'Sé',
       horarios: [{ hora: '07:00', nota: '' }, { hora: '19:30', nota: 'Na capela' }],
@@ -29,10 +29,15 @@ describe('NatalListaComponent', () => {
   it('mostra igreja, cidade, bairro, horários, observação e link', () => {
     const el = criar(LISTA);
     const texto = el.textContent!.replace(/\s+/g, ' ');
-    for (const t of ['Missas de 24 de dezembro', 'São Paulo', 'Paróquia São José', 'Sé', '7h', '19h30', 'Na capela']) {
+    for (const t of ['Missa de Ano-Novo 2027', 'Missas de 31 de dezembro', 'São Paulo', 'Paróquia São José', 'Sé', '7h', '19h30', 'Na capela']) {
       expect(texto).toContain(t);
     }
     expect(el.querySelector('li a')!.getAttribute('href')).toBe('/paroquia/sp/sao-paulo/sao-jose');
+  });
+
+  it('o dia 1º de janeiro sai como "1º de janeiro"', () => {
+    const el = criar({ ...LISTA, dias: [{ ...LISTA.dias[0], data: '2027-01-01' }] });
+    expect(el.querySelector('h3')!.textContent).toContain('Missas de 1º de janeiro');
   });
 
   it('ordena os estados pelo nome, não pela sigla', () => {

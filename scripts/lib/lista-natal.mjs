@@ -1,6 +1,7 @@
 /**
- * Lista estática de Missas de Natal (24 e 25/12) para o HTML de
- * /missas-especiais/natal, reduzida do bulk de paróquias do prebuild.
+ * Lista estática de Missas de Ano-Novo (31/12 e 1º/01) para o HTML de
+ * /missas-especiais/natal, reduzida do bulk de paróquias do prebuild. Os nomes
+ * "natal" (arquivo, componente, URL) ficaram da primeira lista da temporada.
  *
  * Mesma regra da página ao vivo: só missa de data específica (tipoRecorrencia 3)
  * na própria data. Missa regular que cai no dia nunca entra.
@@ -8,14 +9,14 @@
 const DATA_ESPECIFICA = 3;
 const porNome = (a, b) => a.localeCompare(b, 'pt-BR');
 
-/** Ano do Natal corrente: em janeiro ainda é o do ano anterior. */
-export function anoDoNatal(agora) {
+/** Ano em que a temporada começou: em janeiro ainda é o do ano anterior. */
+export function anoDaTemporada(agora) {
   return agora.getUTCMonth() === 0 ? agora.getUTCFullYear() - 1 : agora.getUTCFullYear();
 }
 
 export function montarListaNatal(paroquias, agora = new Date()) {
-  const ano = anoDoNatal(agora);
-  const dias = [`${ano}-12-24`, `${ano}-12-25`].map((data) => ({ data, total: 0, ufs: [] }));
+  const ano = anoDaTemporada(agora);
+  const dias = [`${ano}-12-31`, `${ano + 1}-01-01`].map((data) => ({ data, total: 0, ufs: [] }));
 
   for (const dia of dias) {
     const ufs = new Map();

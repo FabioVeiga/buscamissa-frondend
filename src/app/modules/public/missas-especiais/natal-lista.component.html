@@ -1,14 +1,14 @@
 @if (lista?.dias?.length) {
   <section class="nl" id="lista-natal" aria-labelledby="nl-titulo"
            [attr.data-ano]="lista!.ano" [attr.data-gerado]="lista!.geradoEm">
-    <h2 id="nl-titulo">Igrejas com Missa de Natal {{ lista!.ano }}</h2>
+    <h2 id="nl-titulo">Igrejas com Missa de Ano-Novo {{ lista!.ano + 1 }}</h2>
     <p class="nl__intro">
-      Missas de 24 e de 25 de dezembro cadastradas no BuscaMissa, por estado e cidade. Toque no estado para abrir.
+      Missas de 31 de dezembro e de 1º de janeiro cadastradas no BuscaMissa, por estado e cidade. Toque no estado para abrir.
       Lista atualizada em {{ atualizadaEm }}; a programação pode mudar, então confirme com a paróquia antes de ir.
     </p>
 
     @for (d of lista!.dias; track d.data) {
-      <h3>Missas de {{ dia(d.data) }} de dezembro{{ hoje && d.data < hoje ? ' (já passou)' : '' }}</h3>
+      <h3>Missas de {{ dataPorExtenso(d.data) }}{{ hoje && d.data < hoje ? ' (já passou)' : '' }}</h3>
       <p class="nl__total">{{ d.total }} {{ d.total === 1 ? 'igreja' : 'igrejas' }}</p>
 
       @for (e of d.ufs; track e.uf) {
