@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NatalListaComponent } from './natal-lista.component';
@@ -33,6 +34,20 @@ describe('NatalListaComponent', () => {
       expect(texto).toContain(t);
     }
     expect(el.querySelector('li a')!.getAttribute('href')).toBe('/paroquia/sp/sao-paulo/sao-jose');
+  });
+
+  it('não repete atributo de estilo em cada elemento, e o estilo continua valendo', () => {
+    // Com a tag de verdade: o estilo é global e vale só dentro de <app-natal-lista>.
+    @Component({ standalone: true, imports: [NatalListaComponent], template: '<app-natal-lista />' })
+    class Pagina {}
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: LISTA_NATAL_SERVIDOR, useValue: LISTA }] });
+    const f = TestBed.createComponent(Pagina);
+    f.detectChanges();
+    const el = f.nativeElement.querySelector('app-natal-lista') as HTMLElement;
+    const atributos = [...el.querySelectorAll('*')].flatMap(e => [...e.attributes].map(a => a.name));
+    expect(atributos.filter(n => n.startsWith('_ng'))).toEqual([]);
+    expect(getComputedStyle(el).display).toBe('block');
+    expect(getComputedStyle(el.querySelector('ul')!).listStyleType).toBe('none');
   });
 
   it('o dia 1º de janeiro sai como "1º de janeiro"', () => {
