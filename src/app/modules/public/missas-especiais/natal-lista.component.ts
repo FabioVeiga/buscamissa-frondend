@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, PLATFORM_ID, ViewEncapsulation, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { STATES } from '../../../core/constants/states';
@@ -17,6 +17,9 @@ import { lerListaDoHtml } from './natal-lista-html';
   imports: [RouterLink],
   templateUrl: './natal-lista.component.html',
   styleUrl: './natal-lista.component.scss',
+  // Sem encapsulação: o atributo _ngc em ~21 mil elementos pesava ~230 KB no HTML.
+  // Por isso todo seletor do .scss fica dentro de app-natal-lista.
+  encapsulation: ViewEncapsulation.None,
 })
 export class NatalListaComponent implements OnInit {
   private _host: ElementRef<HTMLElement> = inject(ElementRef);
