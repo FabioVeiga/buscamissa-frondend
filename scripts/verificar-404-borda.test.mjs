@@ -47,13 +47,13 @@ function rodar({ config, ambiente = 'prod', bulk = [], sitemap = [], dist = [], 
 
 // ── Conjunto versionado ─────────────────────────────────────────────────────
 
-test('o config versionado tem exatamente as 40 regras 404, todas válidas', () => {
+test('o config versionado tem exatamente as 39 regras 404, todas válidas', () => {
   const regras = regras404(CONFIG_VERSIONADO);
-  assert.equal(regras.length, 40);
-  assert.equal(new Set(regras.map((r) => r.route)).size, 40);
+  assert.equal(regras.length, 39);
+  assert.equal(new Set(regras.map((r) => r.route)).size, 39);
   const r = rodar({ config: CONFIG_VERSIONADO, bytes: 7638 });
   assert.deepEqual(r.erros, []);
-  assert.equal(r.semColisao.length, 40);
+  assert.equal(r.semColisao.length, 39);
 });
 
 test('os 16 redirects de /detalhes não são tratados como regra 404', () => {
@@ -125,8 +125,8 @@ test('as 7 URLs conhecidas de staging: filtradas em staging, erro em produção'
   const staging = rodar({ config: CONFIG_VERSIONADO, ambiente: 'staging', bulk: SETE_DE_STAGING });
   assert.deepEqual(staging.erros, []);
   assert.deepEqual([...staging.removidas].sort(), [...SETE_DE_STAGING].sort());
-  assert.equal(regras404(staging.config).length, 33);
-  assert.equal(regras404(CONFIG_VERSIONADO).length, 40, 'a lista versionada não muda');
+  assert.equal(regras404(staging.config).length, 32);
+  assert.equal(regras404(CONFIG_VERSIONADO).length, 39, 'a lista versionada não muda');
 
   const prod = rodar({ config: CONFIG_VERSIONADO, ambiente: 'prod', bulk: SETE_DE_STAGING });
   assert.equal(prod.erros.length, 7);

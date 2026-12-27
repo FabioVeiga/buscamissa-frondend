@@ -57,7 +57,6 @@
     { "route": "/paroquia/ms/campo-grande/paroquia-nossa-senhora-das-gracas-nova-lima", "statusCode": 404 },
     { "route": "/paroquia/sp/sao-paulo/799", "statusCode": 404 },
     { "route": "/paroquia/mt/varzea-grande/paroquia-nossa-senhora-da-guia", "statusCode": 404 },
-    { "route": "/paroquia/rn/natal/paroquia-da-catedral-de-nossa-senhora-da-apresentacao", "statusCode": 404 },
     { "route": "/paroquia/sp/santos/catedral", "statusCode": 404 }
   ],
   "navigationFallback": {
