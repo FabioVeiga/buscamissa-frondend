@@ -25,6 +25,23 @@ import { AnuncioComponent } from "../../../../shared/components/anuncio/anuncio.
 import { ConviteAnuncieComponent } from "../../../../shared/components/convite-anuncie/convite-anuncie.component";
 import { CityFaqComponent } from "./sections/city-faq/city-faq.component";
 import { CityOutrasComponent } from "./sections/city-outras/city-outras.component";
+import { linkParoquia } from "../../../../shared/utils/church-link.utils";
+import { resumirHorarios } from "./resumo-horarios";
+
+/**
+ * Só São Paulo: a página com todos os cartões passa do que o Googlebot lê (2 MB por URL).
+ * As primeiras CARTOES_SAO_PAULO da lista filtrada/ordenada viram cartão; o restante,
+ * lista compacta com nome, bairro, link e horários resumidos. Para reverter, basta reverter este commit.
+ */
+const CARTOES_SAO_PAULO = 100;
+
+interface IgrejaCompacta {
+  id: number;
+  nome: string;
+  link: string[];
+  local: string;
+  horarios: string;
+}
 
 /**
  * Página de cidade — orquestra carregamento, filtros/URL, SEO/Schema.org e tracking.
@@ -74,6 +91,9 @@ export class CityComponent implements OnInit, OnDestroy {
   private visualizacaoRegistrada = false;
   igrejas: any[] = [];
   igrejasFiltradas: any[] = [];
+  /** `igrejasFiltradas` dividida para a tela: cartões completos e, só em São Paulo, o resto. */
+  cartoes: any[] = [];
+  compactas: IgrejaCompacta[] = [];
   trackByIgrejaId = (_: number, igreja: any): number => igreja.id;
   naoEncontrado = false;
   /** Erro de rede/API ao carregar — mostra estado com "Tentar novamente" (≠ cidade sem paróquias) */
@@ -131,6 +151,8 @@ export class CityComponent implements OnInit, OnDestroy {
       if (params["uf"] !== this.uf || params["cidade"] !== this.cidade) {
         this.igrejas = [];
         this.igrejasFiltradas = [];
+        this.cartoes = [];
+        this.compactas = [];
         // O nome vem SÓ da API. Antes ele era montado a partir do slug
         // ("itapejara-d-oeste" → "Itapejara D Oeste"), que não é o nome oficial e
         // aparecia no H1 até a resposta chegar — ou para sempre, se ela falhasse.
@@ -352,7 +374,25 @@ export class CityComponent implements OnInit, OnDestroy {
 
     lista = this._ordenar(lista);
     this.igrejasFiltradas = lista;
+    this._dividirLista();
     if (!this.isLoading) this.naoEncontrado = lista.length === 0 && this.igrejas.length > 0;
+  }
+
+  private get listaDividida(): boolean {
+    return this.uf?.toLowerCase() === 'sp' && this.cidade === 'sao-paulo';
+  }
+
+  private _dividirLista(): void {
+    const lista = this.igrejasFiltradas;
+    this.cartoes = this.listaDividida ? lista.slice(0, CARTOES_SAO_PAULO) : lista;
+    const cidadeUf = `${this.cidadeNome}/${this.uf?.toUpperCase()}`;
+    this.compactas = lista.slice(this.cartoes.length).map((ig) => ({
+      id: ig.id,
+      nome: ig.nome,
+      link: linkParoquia({ ...ig, endereco: { ...ig.endereco, uf: this.uf, cidadeSlug: this.cidade } }),
+      local: ig.endereco?.bairro ? `${ig.endereco.bairro}, ${cidadeUf}` : cidadeUf,
+      horarios: resumirHorarios(ig.missas),
+    }));
   }
 
   private _ordenar(lista: any[]): any[] {
@@ -576,11 +616,15 @@ export class CityComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const compacta = this.listaDividida && total > CARTOES_SAO_PAULO;
+
     this.faqs = [
       {
         pergunta: `Que horas é a missa hoje em ${this.cidadeNome}?`,
         resposta: uma
           ? `Veja abaixo a próxima missa da paróquia cadastrada em ${local}, com o dia e o horário.`
+          : compacta
+          ? `Esta página lista ${total} paróquias de ${local}. As primeiras ${CARTOES_SAO_PAULO} mostram a próxima missa; as demais aparecem em lista, com os horários resumidos. Use os filtros para ver as missas de um dia específico.`
           : `Veja abaixo a próxima missa de cada uma das ${total} paróquias de ${local}, com o dia e o horário. Use os filtros para ver as missas de um dia específico.`,
       },
       {
@@ -590,7 +634,7 @@ export class CityComponent implements OnInit, OnDestroy {
             ? `Ainda não há missa de domingo cadastrada em ${local}. Veja abaixo os horários que já temos e ajude a completar as informações.`
             : comDomingo === 1
               ? `Sim. 1 paróquia de ${local} tem missa de domingo. Veja o horário na lista abaixo.`
-              : `Sim. ${comDomingo} paróquias de ${local} têm missa de domingo. Veja os horários na lista abaixo.`,
+              : `Sim. ${comDomingo} paróquias de ${local} têm missa de domingo. ${compacta ? 'Use o filtro de dia para ver quais são.' : 'Veja os horários na lista abaixo.'}`,
       },
       {
         pergunta: `Como encontrar uma igreja católica perto de mim em ${this.cidadeNome}?`,

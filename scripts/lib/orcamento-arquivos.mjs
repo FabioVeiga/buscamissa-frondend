@@ -12,8 +12,8 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /**
- * Rede de segurança do guard (ver o histórico em `verificar-dist-size.mjs`): 4.550
- * arquivos projetam ~188 s de distribuição, 94% do teto de 200 s. Só sobe com medição
+ * Rede de segurança do guard (ver o histórico em `verificar-dist-size.mjs`): 4.700
+ * arquivos projetam ~199 s de distribuição, quase o teto de 200 s. Só sobe com medição
  * nova do tempo real de distribuição nos logs do Actions.
  *
  * Histórico:
@@ -23,8 +23,17 @@ import { join } from 'node:path';
  *             4.050 arquivos → 107 s reais em 19/11 (mesma run, tentativa 1), contra
  *             ~151 s estimados. Alívio temporário: ~280 cidades a mais já consomem as
  *             vagas que sobram acima das obrigatórias.
+ *   - 4.650 — 24/12/2026: com 2.867 cidades sobravam 1.139 vagas para 1.156 paróquias
+ *             obrigatórias e o build parou (run 51575366414, tentativa 5). Medição usada:
+ *             4.400 arquivos → 92 s reais (mesma run, tentativa 4), contra ~177 s
+ *             estimados. Cerca de 80 cidades a mais consomem a sobra.
+ *   - 4.700 — 27/12/2026: com 2.953 cidades sobravam 1.153 vagas para 1.170 paróquias
+ *             obrigatórias e o build parou (run 51629340911, tentativa 19). Medição usada:
+ *             4.500 arquivos → 92 s reais (mesma run, tentativa 18), contra ~185 s
+ *             estimados. Cerca de 30 cidades a mais consomem a sobra, e a estimativa de
+ *             tempo já não deixa subir: o próximo passo é rever o modelo ou a hospedagem.
  */
-export const MAX_FILES = 4550;
+export const MAX_FILES = 4700;
 
 /**
  * Margem que o teto dinâmico de paróquias reserva abaixo de MAX_FILES. Absorve o

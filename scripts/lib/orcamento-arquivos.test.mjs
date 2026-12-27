@@ -160,9 +160,11 @@ test('reversão: cada cidade nova na base tira 1 da margem', () => {
   assert.equal(depois, antes - 1);
 });
 
+const MAX_DEZ_2026 = 4550;
+
 test('dados de 16/12/2026 (2.622 cidades): 1.107 obrigatórias não cabiam em 4.200 e cabem no teto atual', () => {
   assert.equal(tetoParoquias({ cidades: 2622, fixos: 388, maxArquivos: MAX_ANTERIOR }), 1040);
-  const teto = tetoParoquias({ cidades: 2622, fixos: 388 });
+  const teto = tetoParoquias({ cidades: 2622, fixos: 388, maxArquivos: MAX_DEZ_2026 });
   assert.equal(teto, 1390);
   assert.ok(teto >= 1107);
   assert.equal(projetarArquivos({ cidades: 2622, paroquias: teto, fixos: 388 }), 4400);
@@ -171,11 +173,16 @@ test('dados de 16/12/2026 (2.622 cidades): 1.107 obrigatórias não cabiam em 4.
 test('build de produção de 21/12 (PR #342): 1.286 paróquias + 2.726 cidades + 393 fixos = 4.405', () => {
   assert.equal(projetarArquivos({ cidades: 2726, paroquias: 1286, fixos: 393 }), 4405);
   // Com 388 a seleção pegou 1.286 paróquias e o dist real (393 fixos) ficou com margem 145.
-  assert.equal(tetoParoquias({ cidades: 2726, fixos: 388 }), 1286);
-  assert.equal(tetoParoquias({ cidades: 2726, fixos: 393 }), 1281);
+  assert.equal(tetoParoquias({ cidades: 2726, fixos: 388, maxArquivos: MAX_DEZ_2026 }), 1286);
+  assert.equal(tetoParoquias({ cidades: 2726, fixos: 393, maxArquivos: MAX_DEZ_2026 }), 1281);
   // 23/12: +1 arquivo (natal-lista.json) = uma paróquia a menos no teto.
   assert.equal(ARQUIVOS_FIXOS, 394);
-  const teto = tetoParoquias({ cidades: 2726 });
+  const teto = tetoParoquias({ cidades: 2726, maxArquivos: MAX_DEZ_2026 });
   assert.equal(teto, 1280);
-  assert.deepEqual(avaliarMargem({ arquivos: projetarArquivos({ cidades: 2726, paroquias: teto }), env: {} }), { ok: true, margem: FOLGA_ARQUIVOS });
+  assert.deepEqual(avaliarMargem({ arquivos: projetarArquivos({ cidades: 2726, paroquias: teto }), env: {}, maxArquivos: MAX_DEZ_2026 }), { ok: true, margem: FOLGA_ARQUIVOS });
+});
+
+test('dados de 24/12/2026 (2.867 cidades): 1.156 obrigatórias não cabiam em 4.550 e cabem no teto atual', () => {
+  assert.equal(tetoParoquias({ cidades: 2867, maxArquivos: MAX_DEZ_2026 }), 1139);
+  assert.ok(tetoParoquias({ cidades: 2867 }) >= 1156);
 });

@@ -47,7 +47,7 @@ Como o build decide **quais paróquias** ganham HTML prerenderizado, e o que faz
 - o log do build registra a exceção e a margem observada; quem criar a variável abre, no mesmo dia, a tarefa de remoção com a causa;
 - a variável é **apagada** no GitHub no primeiro build depois de resolvida a causa (remedir `ARQUIVOS_FIXOS`, regenerar a proteção ou voltar ao critério `v8`).
 
-O staging, com a base de dev e o critério `demanda`, tem margem bem acima de 150 (≈2.700 de 4.550 arquivos) e não precisa de exceção.
+O staging, com a base de dev e o critério `demanda`, tem margem bem acima de 150 (≈2.700 de 4.650 arquivos) e não precisa de exceção.
 
 ## Reversão da produção
 
@@ -55,7 +55,7 @@ O staging, com a base de dev e o critério `demanda`, tem margem bem acima de 15
 2. **Hoje** a reversão também exige `PRERENDER_ACEITAR_MARGEM_PRODUCAO`: `demanda` e `qualidade` usam o teto fixo de 1.900, que não desconta as cidades, e a margem fica abaixo da folga de 150. **Calcule o valor na hora da reversão; não copie um número antigo**, porque ele cai 1 a cada cidade nova na base:
 
    ```
-   M = MAX_FILES − A − (1.900 − P)   (MAX_FILES = 4.550 desde 16/12/2026)
+   M = MAX_FILES − A − (1.900 − P)   (MAX_FILES = 4.650 desde 24/12/2026)
    ```
 
    `A` = arquivos e `P` = paróquias do **último build de produção** (no log: `[dist-size] … <A> arquivos` e `[cobertura] "paroquia": <P>/<P>`). A conta está em `margemNaReversao` (`scripts/lib/orcamento-arquivos.mjs`), com teste. Premissa: a produção tem mais paróquias elegíveis que o teto fixo (hoje ≈7.000 × 1.900), então a reversão gera exatamente 1.900; se um dia tiver menos, troque 1.900 pelo número de elegíveis.

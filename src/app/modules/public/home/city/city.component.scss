@@ -323,6 +323,54 @@ $primary-light: #fff4ed;
   @media (min-width: 900px) { display: none; }
 }
 
+// ── Lista compacta (só São Paulo, depois dos cartões) ────────────────────────
+.city-mais {
+  &__titulo {
+    margin: 0.5rem 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #92400e;
+  }
+
+  &__lista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #fde68a;
+    border-radius: 0.5rem;
+  }
+
+  &__item {
+    padding: 0.5rem 0.75rem;
+    overflow-wrap: anywhere;
+
+    & + & { border-top: 1px solid #fef3c7; }
+  }
+
+  &__nome {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: $primary;
+    text-decoration: none;
+
+    &:hover { color: $primary-dark; text-decoration: underline; }
+  }
+
+  &__local {
+    font-size: 0.75rem;
+    color: #6b7280;
+  }
+
+  &__horarios {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: #374151;
+  }
+}
+
 // ── Vazio ─────────────────────────────────────────────────────────────────────
 .city-vazio {
   display: flex;
