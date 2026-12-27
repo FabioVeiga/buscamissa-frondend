@@ -211,8 +211,8 @@ export const routes: Routes = [
       {
         path: 'missas-especiais/natal',
         data: {
-          title: 'Missa de Natal 2026 e Ano-Novo: horários | BuscaMissa',
-          description: 'Missa de Natal 2026: horários de 24 e 25/12, 31/12 e 1º/01 nas igrejas cadastradas no BuscaMissa. Busque pela sua localização ou cidade.',
+          title: 'Missas de Ano-Novo 2027: horários de 31/12 e 1º de janeiro | BuscaMissa',
+          description: 'Encontre horários de Missa em 31 de dezembro e 1º de janeiro de 2027. Consulte igrejas e paróquias por cidade no BuscaMissa.',
           canonical: 'https://buscamissa.com.br/missas-especiais/natal',
         },
         loadComponent: () =>
