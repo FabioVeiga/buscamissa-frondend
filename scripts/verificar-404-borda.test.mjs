@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { LIMITE_CONFIG_BYTES, regras404, verificar404Borda } from './lib/verificar-404-borda.mjs';
+import { LIMITE_CONFIG_BYTES, redirectsParoquia, regras404, verificar404Borda } from './lib/verificar-404-borda.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CONFIG_VERSIONADO = JSON.parse(
@@ -41,19 +41,26 @@ function rodar({ config, ambiente = 'prod', bulk = [], sitemap = [], dist = [], 
     bulk: new Set(bulk),
     sitemap: new Set(sitemap),
     existeNoDist: (rota) => dist.includes(rota),
-    bytesFinais: (c) => bytes ?? Buffer.byteLength(JSON.stringify(c, null, 2)),
+    bytesFinais: (c) => bytes ?? Buffer.byteLength(JSON.stringify(c)),
   });
 }
 
 // ── Conjunto versionado ─────────────────────────────────────────────────────
 
-test('o config versionado tem exatamente as 40 regras 404, todas válidas', () => {
-  const regras = regras404(CONFIG_VERSIONADO);
-  assert.equal(regras.length, 40);
-  assert.equal(new Set(regras.map((r) => r.route)).size, 40);
-  const r = rodar({ config: CONFIG_VERSIONADO, bytes: 7638 });
+test('o config versionado tem 37 regras 404 e 61 redirects, todos válidos e dentro do teto', () => {
+  const todas = regras404(CONFIG_VERSIONADO);
+  assert.equal(redirectsParoquia(CONFIG_VERSIONADO).length, 61);
+  assert.equal(todas.length, 37 + 61);
+  assert.equal(new Set(todas.map((r) => r.route)).size, 98);
+  const bytes = readFileSync(join(__dirname, '..', 'src', 'staticwebapp.config.json')).length;
+  const r = rodar({
+    config: CONFIG_VERSIONADO,
+    bulk: redirectsParoquia(CONFIG_VERSIONADO).map((x) => x.redirect),
+    bytes,
+  });
   assert.deepEqual(r.erros, []);
-  assert.equal(r.semColisao.length, 40);
+  assert.deepEqual(r.avisos, []);
+  assert.equal(r.semColisao.length, 98);
 });
 
 test('os 16 redirects de /detalhes não são tratados como regra 404', () => {
@@ -125,8 +132,10 @@ test('as 7 URLs conhecidas de staging: filtradas em staging, erro em produção'
   const staging = rodar({ config: CONFIG_VERSIONADO, ambiente: 'staging', bulk: SETE_DE_STAGING });
   assert.deepEqual(staging.erros, []);
   assert.deepEqual([...staging.removidas].sort(), [...SETE_DE_STAGING].sort());
-  assert.equal(regras404(staging.config).length, 33);
-  assert.equal(regras404(CONFIG_VERSIONADO).length, 40, 'a lista versionada não muda');
+  // Uma das 7 (Taubaté) hoje é 301, não 404: sai do artefato do mesmo jeito.
+  assert.equal(regras404(staging.config).length, 98 - 7);
+  assert.equal(redirectsParoquia(staging.config).length, 60);
+  assert.equal(regras404(CONFIG_VERSIONADO).length, 98, 'a lista versionada não muda');
 
   const prod = rodar({ config: CONFIG_VERSIONADO, ambiente: 'prod', bulk: SETE_DE_STAGING });
   assert.equal(prod.erros.length, 7);
@@ -174,4 +183,38 @@ test(`config acima de ${LIMITE_CONFIG_BYTES} B falha; no limite passa`, () => {
   const r = rodar({ config: cfg(regra(MORTA)), bytes: LIMITE_CONFIG_BYTES + 1 });
   assert.equal(r.erros.length, 1);
   assert.match(r.erros[0], /acima do teto/);
+});
+
+// ── Redirects 301 de paróquia ───────────────────────────────────────────────
+
+const DESTINO = '/paroquia/sp/itupeva/paroquia-sao-sebastiao-centro';
+const redir = (route = MORTA, redirect = DESTINO) => ({ route, redirect, statusCode: 301 });
+
+test('redirect 301 válido passa', () => {
+  const r = rodar({ config: cfg(redir()), bulk: [DESTINO] });
+  assert.deepEqual(r.erros, []);
+  assert.deepEqual(r.avisos, []);
+});
+
+test('origem de redirect que existe: erro em prod, removida em staging', () => {
+  const config = cfg(redir());
+  assert.equal(rodar({ config, bulk: [MORTA, DESTINO] }).erros.length, 1);
+  const s = rodar({ config, ambiente: 'staging', bulk: [MORTA, DESTINO] });
+  assert.deepEqual(s.erros, []);
+  assert.deepEqual(s.removidas, [MORTA]);
+});
+
+test('cadeia, destino em 404 e origem repetida são erro', () => {
+  const cadeia = rodar({ config: cfg(redir(), redir(DESTINO, OUTRA)), bulk: [OUTRA] });
+  assert.match(cadeia.erros.join(), /cadeia/);
+  const morto = rodar({ config: cfg(redir(MORTA, OUTRA), regra(OUTRA)) });
+  assert.match(morto.erros.join(), /destino está em 404/);
+  const dupla = rodar({ config: cfg(redir(), regra(MORTA)), bulk: [DESTINO] });
+  assert.match(dupla.erros.join(), /duplicada/);
+});
+
+test('destino fora do bulk é só aviso', () => {
+  const r = rodar({ config: cfg(redir()) });
+  assert.deepEqual(r.erros, []);
+  assert.equal(r.avisos.length, 1);
 });

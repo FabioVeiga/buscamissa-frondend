@@ -19,6 +19,11 @@
  * final, duplicata e config acima de 18 KB (o SWA aceita 20 KB; a folga é para os
  * redirects históricos que virão).
  *
+ * Redirects de paróquia (`{ route, redirect, statusCode: 301 }`) também passam
+ * por aqui: origem e destino no formato canônico, sem origem repetida (nem entre
+ * 301 e 404) e sem cadeia (destino que é origem de outra regra ou que está em
+ * 404). Destino fora do bulk vira aviso.
+ *
  * O que depende do ambiente — a URL existir de novo (no bulk, no dist ou no
  * sitemap do build):
  *   - prod: ERRO. Uma paróquia que voltou a existir não pode ser forçada a 404.
@@ -41,6 +46,12 @@ export function regras404(config) {
   return (config?.routes ?? []).filter(
     (r) => String(r?.route ?? '').startsWith('/paroquia/') || r?.statusCode === 404,
   );
+}
+
+const ehRedirect = (r) => r?.statusCode === 301 && String(r?.route ?? '').startsWith('/paroquia/');
+
+export function redirectsParoquia(config) {
+  return (config?.routes ?? []).filter(ehRedirect);
 }
 
 export const AMBIENTES = ['staging', 'prod'];
@@ -87,15 +98,30 @@ export function verificar404Borda({ config, ambiente, bulk, sitemap, existeNoDis
   const semColisao = [];
   const vistas = new Set();
 
+  const rotas = config?.routes ?? [];
+  const origens = new Set(rotas.filter((r) => r?.redirect).map((r) => r.route));
+  const mortas = new Set(rotas.filter((r) => r?.statusCode === 404).map((r) => r.route));
+
   for (const regra of regras404(config)) {
     const rota = String(regra?.route ?? '');
     const chaves = Object.keys(regra ?? {}).sort().join(',');
 
-    if (chaves !== 'route,statusCode') {
-      erros.push(`${rota}: a regra deve ter só "route" e "statusCode" (tem: ${chaves})`);
-    }
-    if (regra?.statusCode !== 404) {
-      erros.push(`${rota}: statusCode deve ser 404 (é ${JSON.stringify(regra?.statusCode)})`);
+    if (ehRedirect(regra)) {
+      const destino = String(regra.redirect ?? '');
+      if (chaves !== 'redirect,route,statusCode') {
+        erros.push(`${rota}: o redirect deve ter só "route", "redirect" e "statusCode" (tem: ${chaves})`);
+      }
+      if (!ROTA_CANONICA.test(destino)) erros.push(`${rota}: destino fora do formato canônico (${destino})`);
+      else if (origens.has(destino)) erros.push(`${rota}: cadeia de redirects (${destino} também redireciona)`);
+      else if (mortas.has(destino)) erros.push(`${rota}: destino está em 404 (${destino})`);
+      else if (!bulk.has(destino)) avisos.push(`${rota}: destino fora do bulk (${destino})`);
+    } else {
+      if (chaves !== 'route,statusCode') {
+        erros.push(`${rota}: a regra deve ter só "route" e "statusCode" (tem: ${chaves})`);
+      }
+      if (regra?.statusCode !== 404) {
+        erros.push(`${rota}: statusCode deve ser 404 (é ${JSON.stringify(regra?.statusCode)})`);
+      }
     }
     if (rota !== rota.toLowerCase()) erros.push(`${rota}: rota com maiúsculas`);
     if (rota.endsWith('/')) erros.push(`${rota}: rota com barra final`);
@@ -111,7 +137,7 @@ export function verificar404Borda({ config, ambiente, bulk, sitemap, existeNoDis
     colisoes.push({ rota, onde });
 
     const motivo = `${rota}: existe no build (${onde.join(', ')})`;
-    if (ambiente === 'prod') erros.push(`${motivo} — uma paróquia válida seria forçada a 404`);
+    if (ambiente === 'prod') erros.push(`${motivo} — uma paróquia válida seria forçada a ${regra?.statusCode}`);
     else {
       avisos.push(`${motivo} — regra removida do artefato de ${ambiente}`);
       removidas.push(rota);

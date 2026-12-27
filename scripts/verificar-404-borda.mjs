@@ -20,7 +20,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { AMBIENTES, regras404, verificar404Borda } from './lib/verificar-404-borda.mjs';
+import { AMBIENTES, redirectsParoquia, regras404, verificar404Borda } from './lib/verificar-404-borda.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -72,17 +72,22 @@ const sitemap = new Set(
 const existeNoDist = (rota) =>
   existsSync(join(browserDir, rota, 'index.html')) || existsSync(join(browserDir, `${rota}.html`));
 
-const serializar = (c) => `${JSON.stringify(c, null, 2)}\n`;
+// Compacto: indentado, o arquivo reescrito em staging cresceria e passaria do teto.
+const serializar = (c) => `${JSON.stringify(c)}\n`;
 const bytesFinais = (c) => Buffer.byteLength(c === config ? bruto : serializar(c));
 
-const total = regras404(config).length;
+const contar = (c) => {
+  const redirects = redirectsParoquia(c).length;
+  return `${regras404(c).length - redirects} regra(s) 404 e ${redirects} redirect(s) 301`;
+};
+const total = contar(config);
 const r = verificar404Borda({ config, ambiente, bulk, sitemap, existeNoDist, bytesFinais });
 
-console.log(`[404-borda] ambiente=${ambiente} | ${total} regra(s) 404 | ${r.semColisao.length} sem colisão | ${r.colisoes.length} com colisão`);
+console.log(`[404-borda] ambiente=${ambiente} | ${total} | ${r.semColisao.length} sem colisão | ${r.colisoes.length} com colisão`);
 for (const c of r.colisoes) console.log(`   colisão: ${c.rota} → ${c.onde.join(', ')}`);
 
 if (r.avisos.length) {
-  console.warn(`\n⚠️  [404-borda] ${r.removidas.length} regra(s) removida(s) do artefato de ${ambiente} (a lista versionada não muda):`);
+  console.warn(`\n⚠️  [404-borda] ${r.avisos.length} aviso(s); ${r.removidas.length} regra(s) removida(s) do artefato de ${ambiente} (a lista versionada não muda):`);
   for (const a of r.avisos) console.warn(`   ${a}`);
 }
 
@@ -93,4 +98,4 @@ if (r.erros.length) {
 }
 
 if (r.removidas.length) writeFileSync(caminhoConfig, serializar(r.config));
-console.log(`✅ [404-borda] ${regras404(r.config).length} regra(s) 404 publicada(s) | config final ${bytesFinais(r.config)} B.`);
+console.log(`✅ [404-borda] publicado: ${contar(r.config)} | config final ${bytesFinais(r.config)} B.`);
