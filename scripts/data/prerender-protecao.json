@@ -27,7 +27,7 @@
     "am/manaus",
     "ap/macapa",
     "ba/camacari",
-    "ba/dias-davila",
+    "ba/dias-d-avila",
     "ba/feira-de-santana",
     "ba/salvador",
     "ba/santo-antonio-de-jesus",
@@ -88,11 +88,11 @@
     "mg/sao-joao-del-rei",
     "mg/sao-jose-da-barra",
     "mg/sao-sebastiao-do-paraiso",
-    "mg/sao-thome-das-letras",
+    "mg/sao-tome-das-letras",
     "mg/sete-lagoas",
     "mg/tres-coracoes",
     "mg/tres-pontas",
-    "ms/municipio-de-jaraguari",
+    "ms/jaraguari",
     "ms/sidrolandia",
     "mt/campo-verde",
     "mt/cuiaba",
@@ -437,7 +437,7 @@
     "ba/cruz-das-almas/catedral-nossa-senhora-do-bom-sucesso",
     "ba/cruz-das-almas/paroquia-sao-jose-operario",
     "ba/cruz-das-almas/paroquia-sao-roque",
-    "ba/dias-davila/paroquia-nossa-senhora-da-boa-viagem",
+    "ba/dias-d-avila/paroquia-nossa-senhora-da-boa-viagem",
     "ba/encruzilhada/paroquia-nossa-senhora-de-lourdes",
     "ba/fatima/paroquia-sao-francisco-de-assis",
     "ba/feira-de-santana/catedral-metropolitana-de-sant-ana",
@@ -488,7 +488,7 @@
     "ba/riacho-de-santana/paroquia-nossa-senhora-da-gloria",
     "ba/ribeira-do-pombal/paroquia-santa-teresa-de-jesus",
     "ba/rio-do-antonio/paroquia-nossa-senhora-do-livramento",
-    "ba/rio-do-meio-itororo/paroquia-sao-francisco-de-assis",
+    "ba/itororo/paroquia-sao-francisco-de-assis",
     "ba/ruy-barbosa/catedral-santo-antonio",
     "ba/salvador/basilica-santuario-senhor-bom-jesus-do-bonfim",
     "ba/santa-cruz-da-vitoria/paroquia-nossa-senhora-das-vitorias",
@@ -523,7 +523,7 @@
     "ce/beberibe/paroquia-nossa-senhora-da-penha",
     "ce/bela-cruz/paroquia-nossa-senhora-da-conceicao",
     "ce/camocim/paroquia-bom-jesus-dos-navegantes",
-    "ce/caninde-ce/area-pastoral-sao-pedro",
+    "ce/caninde/area-pastoral-sao-pedro",
     "ce/caninde/paroquia-de-sao-jose",
     "ce/caninde/santuario-basilica-de-sao-francisco-das-chagas",
     "ce/caridade/paroquia-santo-antonio",
@@ -542,7 +542,7 @@
     "ce/chorozinho/paroquia-santa-teresinha-do-menino-jesus",
     "ce/croata/paroquia-nossa-senhora-das-dores",
     "ce/cruz/paroquia-sao-francisco-de-assis",
-    "ce/distrito-de-itapebucu-maranguape-ce/paroquia-sao-miguel-arcanjo",
+    "ce/maranguape/paroquia-sao-miguel-arcanjo",
     "ce/eusebio/paroquia-sant-ana-e-sao-joaquim",
     "ce/fortaleza/area-pastoral-nossa-senhora-do-brasil",
     "ce/fortaleza/paroquia-bom-jesus-dos-aflitos",
@@ -628,7 +628,7 @@
     "ce/mulungu/paroquia-sao-sebastiao",
     "ce/pacajus/paroquia-nossa-senhora-da-conceicao",
     "ce/pacajus/paroquia-nossa-senhora-de-fatima",
-    "ce/pacatuba-ce/paroquia-nossa-senhora-da-imaculada-conceicao",
+    "ce/pacatuba/paroquia-nossa-senhora-da-imaculada-conceicao",
     "ce/pacatuba/paroquia-nossa-senhora-da-conceicao",
     "ce/pacatuba/paroquia-sao-francisco-das-chagas",
     "ce/pacoti/paroquia-nossa-senhora-da-conceicao",
@@ -640,7 +640,7 @@
     "ce/reriutaba/paroquia-de-nossa-senhora-do-perpetuo-socorro",
     "ce/santa-quiteria/paroquia-de-santa-quiteria",
     "ce/sao-benedito/paroquia-de-sao-benedito",
-    "ce/sao-goncalo-do-amarante-ce/paroquia-sao-goncalo-do-amarante",
+    "ce/sao-goncalo-do-amarante/paroquia-sao-goncalo-do-amarante",
     "ce/sao-goncalo-do-amarante/paroquia-nossa-senhora-do-carmo",
     "ce/sobral/paroquia-nossa-senhora-do-patrocinio",
     "ce/tiangua/paroquia-santo-antonio",
@@ -666,7 +666,7 @@
     "es/aracruz/paroquia-sao-joao-batista",
     "es/baixo-guandu/paroquia-sao-pedro",
     "es/colatina/paroquia-sagrado-coracao-de-jesus",
-    "es/governador-lindemberg/paroquia-sao-sebastiao",
+    "es/governador-lindenberg/paroquia-sao-sebastiao",
     "es/itaguacu/paroquia-nossa-senhora-medianeira-de-todas-as-gracas",
     "es/itarana/paroquia-nossa-senhora-auxiliadora",
     "es/joao-neiva/paroquia-sao-jose",
@@ -730,7 +730,7 @@
     "go/santa-rita-do-novo-destino/paroquia-santa-rita-de-cassia",
     "go/santa-tereza-de-goias/paroquia-santa-tereza",
     "go/santo-antonio-de-goias/paroquia-santo-antonio",
-    "go/sao-miguel-do-passo-quatro/paroquia-sao-miguel-arcanjo",
+    "go/sao-miguel-do-passa-quatro/paroquia-sao-miguel-arcanjo",
     "go/senador-canedo/paroquia-nossa-senhora-aparecida-jd-das-oliveiras",
     "go/senador-canedo/paroquia-quase-paroquia-santa-rita-de-cassia",
     "go/senador-canedo/paroquia-quase-paroquia-santa-teresa-de-calcuta",
@@ -874,7 +874,7 @@
     "mg/itabirinha/paroquia-senhor-bom-jesus",
     "mg/itacambira/paroquia-santo-antonio",
     "mg/itamogi/paroquia-sao-joao-batista",
-    "mg/itamoonte/paroquia-sao-jose",
+    "mg/itamonte/paroquia-sao-jose",
     "mg/itanhandu/paroquia-nossa-senhora-da-conceicao",
     "mg/itau-de-minas/paroquia-santa-teresinha-do-menino-jesus",
     "mg/jaboticatubas/paroquia-nossa-senhora-da-conceicao",
@@ -902,7 +902,7 @@
     "mg/mantena/paroquia-santo-antonio-de-padua",
     "mg/mar-de-espanha/santuario-nossa-senhora-das-merces",
     "mg/maripa-de-minas/paroquia-sao-sebastiao",
-    "mg/martinhos-campos/paroquia-nossa-senhora-da-abadia",
+    "mg/martinho-campos/paroquia-nossa-senhora-da-abadia",
     "mg/matias-barbosa/paroquia-nossa-senhora-da-conceicao",
     "mg/matozinhos/paroquia-senhor-bom-jesus",
     "mg/matutina/paroquia-nossa-senhora-da-abadia",
@@ -988,7 +988,7 @@
     "mg/rochedo-de-minas/paroquia-nossa-senhora-da-piedade",
     "mg/romaria/santuario-basilica-de-nossa-senhora-da-abadia",
     "mg/rubelita/paroquia-senhor-bom-jesus",
-    "mg/s-joao-da-ponte/paroquia-santo-antonio-da-boa-vista",
+    "mg/sao-joao-da-ponte/paroquia-santo-antonio-da-boa-vista",
     "mg/sabara/igreja-de-nossa-senhora-do-o",
     "mg/sacramento/basilica-santuario-do-santissimo-sacramento-apresentado-pelo-patrocinio-de-maria",
     "mg/salinas/paroquia-santo-antonio",
@@ -1026,7 +1026,7 @@
     "mg/sao-sebastiao-do-barreado/paroquia-sao-sebastiao",
     "mg/sao-sebastiao-do-paraiso/paroquia-sao-judas-tadeu",
     "mg/sao-sebastiao-do-rio-verde/paroquia-sao-sebastiao",
-    "mg/sao-thome-das-letras/paroquia-sao-tome",
+    "mg/sao-tome-das-letras/paroquia-sao-tome",
     "mg/sao-tomas-de-aquino/paroquia-santo-tomas-de-aquino",
     "mg/sao-vicente/paroquia-sao-vicente",
     "mg/senador-cortes/paroquia-sao-sebastiao",
@@ -1113,22 +1113,22 @@
     "mg/virginia/paroquia-nossa-senhora-da-conceicao",
     "ms/campo-grande/paroquia-nossa-senhora-auxiliadora",
     "ms/corguinho/paroquia-senhor-bom-jesus",
-    "ms/distrito-de-anhandui/paroquia-santa-catarina-virgem-e-martir-distrito-de-anhandui",
+    "ms/campo-grande/paroquia-santa-catarina-virgem-e-martir-distrito-de-anhandui",
     "ms/jaraguari/capela-divino-espirito-santo-jaraguari-velho",
-    "ms/municipio-de-bandeirantes/paroquia-nossa-senhora-da-conceicao-aparecida-municipio-de-bandeirantes",
-    "ms/municipio-de-jaraguari/paroquia-santa-rita-de-cassia-municipio-de-jaraguari",
+    "ms/bandeirantes/paroquia-nossa-senhora-da-conceicao-aparecida-municipio-de-bandeirantes",
+    "ms/jaraguari/paroquia-santa-rita-de-cassia-municipio-de-jaraguari",
     "ms/rochedo/paroquia-senhor-bom-jesus-municipio-de-rochedo",
     "ms/sidrolandia/paroquia-nossa-senhora-da-abadia-sidrolandia",
     "ms/terenos/paroquia-santo-antonio-de-padua-municipio-de-terenos",
     "mt/acorizal/paroquia-nossa-senhora-de-brotas",
     "mt/campinapolis/paroquia-senhor-bom-jesus",
     "mt/cuiaba/paroquia-n-sra-da-guia",
-    "mt/distrito-da-guia/paroquia-nossa-senhora-da-guia",
+    "mt/cuiaba/paroquia-nossa-senhora-da-guia",
     "mt/jangada/paroquia-nossa-senhora-aparecida",
     "mt/nobres/paroquia-sao-sebastiao",
     "mt/rondonopolis/paroquia-sao-jose-operario",
     "mt/rosario-oeste/paroquia-nossa-senhora-do-rosario",
-    "mt/santo-antonio-do-leverger/paroquia-santo-antonio",
+    "mt/santo-antonio-de-leverger/paroquia-santo-antonio",
     "mt/varzea-grande/paroquia-cristo-rei",
     "pa/agua-azul-do-norte/paroquia-sao-joao-batista",
     "pa/almeirim/paroquia-nossa-senhora-da-conceicao",
@@ -1149,8 +1149,8 @@
     "pa/colares/paroquia-nossa-senhora-do-rosario",
     "pa/cumaru-do-norte/pro-paroquia-nossa-senhora-aparecida",
     "pa/curuca/paroquia-nossa-senhora-do-rosario",
-    "pa/eldorado-dos-carajas/paroquia-nossa-senhora-das-dores",
-    "pa/guajara-ananindeua/paroquia-ascensao-do-senhor",
+    "pa/eldorado-do-carajas/paroquia-nossa-senhora-das-dores",
+    "pa/ananindeua/paroquia-ascensao-do-senhor",
     "pa/igarape-acu/paroquia-sao-sebastiao",
     "pa/igarape-miri/paroquia-sant-ana",
     "pa/itaituba/catedral-prelaticia-paroquia-sant-ana",
@@ -1199,7 +1199,7 @@
     "pa/tucuma/paroquia-nossa-senhora-aparecida",
     "pa/tucurui/paroquia-sao-jose",
     "pa/vigia-de-nazare/paroquia-nossa-senhora-de-nazare",
-    "pa/vila-de-curucambaba/quase-paroquia-nossa-senhora-do-pilar",
+    "pa/cameta/quase-paroquia-nossa-senhora-do-pilar",
     "pb/alhandra/paroquia-santo-antonio-de-padua",
     "pb/bayeux/paroquia-sagrado-coracao-de-jesus",
     "pb/caapora/paroquia-nossa-senhora-da-conceicao",
@@ -1225,14 +1225,14 @@
     "pb/serra-redonda/paroquia-sao-pedro",
     "pe/abreu-e-lima/sao-jose",
     "pe/aracoiaba/nossa-senhora-do-monte",
-    "pe/arquipelago-de-fernando-de-noronha/nossa-senhora-dos-remedios",
+    "pe/fernando-de-noronha/nossa-senhora-dos-remedios",
     "pe/cabo-de-santo-agostinho/cristo-rei",
     "pe/camaragibe/sao-pio-x",
     "pe/caruaru/paroquia-matriz-nossa-semhora-do-rosario",
     "pe/escada/santuario-arquidiocesano-nossa-senhora-da-escada",
     "pe/igarassu/paroquia-sagrada-familia",
     "pe/ipojuca/paroquia-nossa-senhora-do-desterro",
-    "pe/itamaraca/paroquia-nossa-senhora-da-conceicao-do-pilar",
+    "pe/ilha-de-itamaraca/paroquia-nossa-senhora-da-conceicao-do-pilar",
     "pe/itapissuma/sao-goncalo-do-amarante",
     "pe/jaboatao-dos-guararapes/nossa-senhora-das-candeias",
     "pe/moreno/nossa-senhora-da-conceicao",
@@ -1259,7 +1259,7 @@
     "pr/agudos-do-sul/paroquia-nossa-senhora-da-conceicao",
     "pr/almirante-tamandare/paroquia-sao-joao-batista",
     "pr/andira/paroquia-sao-sebastiao",
-    "pr/aquidaban-marialva/paroquia-bom-jesus-aquidaban-marialva",
+    "pr/marialva/paroquia-bom-jesus-aquidaban-marialva",
     "pr/arapoti/paroquia-sao-joao-batista",
     "pr/atalaia/paroquia-nossa-senhora-rainha-atalaia",
     "pr/balsa-nova/paroquia-senhor-bom-jesus",
@@ -1320,7 +1320,7 @@
     "pr/ponta-grossa/catedral-paroquia-sant-ana",
     "pr/porto-amazonas/paroquia-menino-jesus",
     "pr/porto-barreiro/paroquia-imaculada-conceicao",
-    "pr/pres-castelo-branco/paroquia-nossa-senhora-mae-de-deus-presidente-castelo-branco",
+    "pr/presidente-castelo-branco/paroquia-nossa-senhora-mae-de-deus-presidente-castelo-branco",
     "pr/prudentopolis/paroquia-sao-joao-batista",
     "pr/quatigua/paroquia-nossa-senhora-aparecida",
     "pr/ribeirao-claro/paroquia-sagrado-coracao-de-jesus",
@@ -1347,7 +1347,7 @@
     "rj/barra-do-pirai/catedral-senhora-sant-ana",
     "rj/barra-mansa/santuario-de-adoracao-coracao-eucaristico-de-jesus",
     "rj/belford-roxo/paroquia-nossa-senhora-aparecida",
-    "rj/cdor-levy-gasparian/paroquia-nossa-senhora-de-monte-serrat",
+    "rj/comendador-levy-gasparian/paroquia-nossa-senhora-de-monte-serrat",
     "rj/duque-de-caxias/comunidade-de-nossa-senhora-mae-da-igreja",
     "rj/engenheiro-paulo-de-frontin/paroquia-de-sao-joao-batista",
     "rj/guapimirim/paroquia-nossa-senhora-aparecida",
@@ -1355,7 +1355,7 @@
     "rj/itatiaia/paroquia-sao-jose",
     "rj/japeri/paroquia-nossa-senhora-da-conceicao",
     "rj/japeri/paroquia-senhor-do-bonfim",
-    "rj/levy-gasparian/paroquia-nossa-senhora-aparecida",
+    "rj/comendador-levy-gasparian/paroquia-nossa-senhora-aparecida",
     "rj/mage/paroquia-nossa-senhora-aparecida",
     "rj/mangaratiba/paroquia-nossa-senhora-da-conceicao",
     "rj/mendes/paroquia-santa-cruz",
@@ -2279,7 +2279,7 @@
       "cliques": 43
     },
     {
-      "chave": "pe/arquipelago-de-fernando-de-noronha/nossa-senhora-dos-remedios",
+      "chave": "pe/fernando-de-noronha/nossa-senhora-dos-remedios",
       "cliques": 42
     },
     {
@@ -3603,7 +3603,7 @@
       "cliques": 4
     },
     {
-      "chave": "ba/dias-davila/paroquia-nossa-senhora-da-boa-viagem",
+      "chave": "ba/dias-d-avila/paroquia-nossa-senhora-da-boa-viagem",
       "cliques": 4
     },
     {
@@ -3611,7 +3611,7 @@
       "cliques": 4
     },
     {
-      "chave": "es/governador-lindemberg/paroquia-sao-sebastiao",
+      "chave": "es/governador-lindenberg/paroquia-sao-sebastiao",
       "cliques": 4
     },
     {
@@ -3691,7 +3691,7 @@
       "cliques": 4
     },
     {
-      "chave": "mt/distrito-da-guia/paroquia-nossa-senhora-da-guia",
+      "chave": "mt/cuiaba/paroquia-nossa-senhora-da-guia",
       "cliques": 4
     },
     {
@@ -4067,7 +4067,7 @@
       "cliques": 3
     },
     {
-      "chave": "mg/sao-thome-das-letras/paroquia-sao-tome",
+      "chave": "mg/sao-tome-das-letras/paroquia-sao-tome",
       "cliques": 3
     },
     {
@@ -4079,7 +4079,7 @@
       "cliques": 3
     },
     {
-      "chave": "ms/municipio-de-bandeirantes/paroquia-nossa-senhora-da-conceicao-aparecida-municipio-de-bandeirantes",
+      "chave": "ms/bandeirantes/paroquia-nossa-senhora-da-conceicao-aparecida-municipio-de-bandeirantes",
       "cliques": 3
     },
     {
@@ -4131,7 +4131,7 @@
       "cliques": 3
     },
     {
-      "chave": "pr/aquidaban-marialva/paroquia-bom-jesus-aquidaban-marialva",
+      "chave": "pr/marialva/paroquia-bom-jesus-aquidaban-marialva",
       "cliques": 3
     },
     {
@@ -5435,7 +5435,7 @@
       "cliques": 1
     },
     {
-      "chave": "mt/santo-antonio-do-leverger/paroquia-santo-antonio",
+      "chave": "mt/santo-antonio-de-leverger/paroquia-santo-antonio",
       "cliques": 1
     },
     {
@@ -5467,7 +5467,7 @@
       "cliques": 1
     },
     {
-      "chave": "pa/guajara-ananindeua/paroquia-ascensao-do-senhor",
+      "chave": "pa/ananindeua/paroquia-ascensao-do-senhor",
       "cliques": 1
     },
     {
@@ -5591,7 +5591,7 @@
       "cliques": 1
     },
     {
-      "chave": "pr/pres-castelo-branco/paroquia-nossa-senhora-mae-de-deus-presidente-castelo-branco",
+      "chave": "pr/presidente-castelo-branco/paroquia-nossa-senhora-mae-de-deus-presidente-castelo-branco",
       "cliques": 1
     },
     {
