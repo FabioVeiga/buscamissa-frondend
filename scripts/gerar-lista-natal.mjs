@@ -17,4 +17,4 @@ const lista = montarListaNatal(Array.isArray(paroquias) ? paroquias : []);
 mkdirSync(dirname(SAIDA), { recursive: true });
 const json = JSON.stringify(lista);
 writeFileSync(SAIDA, json);
-console.log(`[lista-natal] ${lista.dias.map((d) => `${d.data}: ${d.total} igrejas`).join(', ') || 'nenhuma Missa de Natal cadastrada'} (${(json.length / 1024).toFixed(0)} KB).`);
+console.log(`[lista-natal] ${lista.dias.map((d) => `${d.data}: ${d.total} igrejas`).join(', ') || 'nenhuma Missa de Ano-Novo cadastrada'} (${(json.length / 1024).toFixed(0)} KB).`);

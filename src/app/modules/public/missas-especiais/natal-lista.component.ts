@@ -8,7 +8,7 @@ import { LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
 import { lerListaDoHtml } from './natal-lista-html';
 
 /**
- * Lista de igrejas com Missa em 24 e 25/12, no HTML prerenderizado. Retrato do momento do
+ * Lista de igrejas com Missa em 31/12 e 1º/01, no HTML prerenderizado. Retrato do momento do
  * build: a busca acima, que consulta a API, é a fonte atualizada.
  */
 @Component({
@@ -55,7 +55,11 @@ export class NatalListaComponent implements OnInit {
   }
 
   nomeUf(uf: string): string { return STATES.find(s => s.sigla === uf)?.nome ?? uf; }
-  dia(iso: string): number { return Number(iso.slice(8, 10)); }
+  /** "31 de dezembro", "1º de janeiro". */
+  dataPorExtenso(iso: string): string {
+    const [, mes, dia] = iso.split('-').map(Number);
+    return `${dia === 1 ? '1º' : dia} de ${mes === 1 ? 'janeiro' : 'dezembro'}`;
+  }
   /** "23/12" no horário de Brasília. */
   get atualizadaEm(): string {
     return new Date(this.lista!.geradoEm).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' });
