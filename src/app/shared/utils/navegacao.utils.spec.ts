@@ -44,16 +44,13 @@ describe('navegacao.utils', () => {
   });
 
   describe('linkGoogleMaps', () => {
-    it('usa a coordenada quando válida', () => {
-      expect(linkGoogleMaps({ ...holambra, latitude: -22.63, longitude: -47.05 })).toBe(
-        'https://www.google.com/maps/search/?api=1&query=-22.63,-47.05',
+    it('busca sempre por nome, rua, cidade e UF, mesmo com coordenada', () => {
+      const url = linkGoogleMaps({ ...holambra, latitude: -22.63, longitude: -47.05, geoConfianca: 'alta' });
+      expect(url.startsWith('https://www.google.com/maps/search/?api=1&query=')).toBeTrue();
+      expect(url).not.toContain('-22.63');
+      expect(decodeURIComponent(url)).toContain(
+        'Paróquia Divino Espírito Santo, Alameda Maurício de Nassau 688, Holambra - SP',
       );
-    });
-
-    it('cai para busca textual com UF quando não há coordenada válida', () => {
-      const url = linkGoogleMaps({ ...holambra, latitude: 0, longitude: 0 });
-      expect(url).toContain('query=');
-      expect(decodeURIComponent(url)).toContain('Holambra - SP');
     });
 
     it('retorna # sem destino', () => {
@@ -63,15 +60,10 @@ describe('navegacao.utils', () => {
   });
 
   describe('linkWaze', () => {
-    it('usa ll=lat,lng (ordem correta) com navigate=yes', () => {
-      expect(linkWaze({ ...holambra, latitude: -22.63, longitude: -47.05 })).toBe(
-        'https://waze.com/ul?ll=-22.63,-47.05&navigate=yes',
-      );
-    });
-
-    it('na busca textual inclui UF e não inicia navegação automática', () => {
-      const url = linkWaze(holambra);
+    it('busca por texto, com UF, sem iniciar navegação automática, mesmo com coordenada', () => {
+      const url = linkWaze({ ...holambra, latitude: -22.63, longitude: -47.05, geoConfianca: 'confirmada' });
       expect(url.startsWith('https://waze.com/ul?q=')).toBeTrue();
+      expect(url).not.toContain('ll=');
       expect(url).not.toContain('navigate=yes');
       expect(decodeURIComponent(url)).toContain('Holambra - SP');
     });
@@ -81,22 +73,7 @@ describe('navegacao.utils', () => {
     });
   });
 
-  describe('confiança da coordenada', () => {
-    const comPonto = { ...holambra, latitude: -22.63, longitude: -47.05 };
-
-    it('confiança baixa não navega pela coordenada', () => {
-      const baixa = { ...comPonto, geoConfianca: 'baixa' };
-      expect(linkGoogleMaps(baixa)).not.toContain('query=-22.63');
-      expect(decodeURIComponent(linkGoogleMaps(baixa))).toContain('Holambra - SP');
-      expect(linkWaze(baixa)).not.toContain('navigate=yes');
-    });
-
-    it('demais confianças navegam pela coordenada', () => {
-      for (const geoConfianca of ['alta', 'media', 'confirmada', 'legado', null]) {
-        expect(linkWaze({ ...comPonto, geoConfianca })).toBe('https://waze.com/ul?ll=-22.63,-47.05&navigate=yes');
-      }
-    });
-
+  describe('origem da coordenada', () => {
     it('origem com atribuição por fonte', () => {
       expect(origemCoordenada('osm', 'alta')).toContain('OpenStreetMap');
       expect(origemCoordenada('cnefe', 'media')).toContain('IBGE');

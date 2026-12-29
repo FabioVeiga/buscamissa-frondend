@@ -1,12 +1,11 @@
 /**
  * Links de navegação (Google Maps / Waze) para uma igreja.
  *
- * Regra única para todo o site:
- * - Coordenada válida (número finito, dentro do Brasil, diferente de 0,0) e confiança diferente de
- *   "baixa" → navega pela coordenada.
- * - Sem coordenada válida → busca textual com nome, endereço, cidade e UF.
- *   No Waze, a busca textual NÃO usa `navigate=yes`: o usuário escolhe o resultado
- *   em vez de partir direto para o primeiro (que pode ser uma homônima em outra cidade).
+ * Regra única para todo o site: SEMPRE busca textual com nome, endereço, cidade e UF.
+ * O Google acha a igreja pelo nome (com fotos e horários), e uma coordenada imprecisa não leva
+ * mais ninguém à rua errada. A coordenada fica só para medir distância (Missa Agora, proximidade).
+ * No Waze a busca NÃO usa `navigate=yes`: o usuário escolhe o resultado em vez de partir direto
+ * para o primeiro (que pode ser uma homônima em outra cidade).
  */
 export interface DestinoNavegacao {
   nome?: string | null;
@@ -14,16 +13,10 @@ export interface DestinoNavegacao {
   numero?: number | string | null;
   localidade?: string | null;
   uf?: string | null;
+  /** Ignorados nos links (ficam no tipo para quem passa o endereço inteiro). */
   latitude?: number | string | null;
   longitude?: number | string | null;
-  /** Confiança da coordenada (alta, media, baixa, confirmada, legado...). "baixa" não navega pelo ponto. */
   geoConfianca?: string | null;
-}
-
-/** Coordenada que pode ser usada para navegar: válida e sem confiança "baixa". */
-function coordenadaNavegavel(d: DestinoNavegacao): [number, number] | null {
-  if ((d.geoConfianca ?? '').toLowerCase() === 'baixa') return null;
-  return coordenadaValida(d.latitude, d.longitude);
 }
 
 /** Caixa aproximada do território brasileiro (inclui ilhas oceânicas). */
@@ -62,16 +55,12 @@ export function textoBuscaDestino(d: DestinoNavegacao): string {
 
 export function linkGoogleMaps(d: DestinoNavegacao | null | undefined): string {
   if (!d) return '#';
-  const c = coordenadaNavegavel(d);
-  const query = c ? `${c[0]},${c[1]}` : encodeURIComponent(textoBuscaDestino(d));
-  if (!query) return '#';
-  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+  const q = textoBuscaDestino(d);
+  return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : '#';
 }
 
 export function linkWaze(d: DestinoNavegacao | null | undefined): string {
   if (!d) return '#';
-  const c = coordenadaNavegavel(d);
-  if (c) return `https://waze.com/ul?ll=${c[0]},${c[1]}&navigate=yes`;
   const q = textoBuscaDestino(d);
   return q ? `https://waze.com/ul?q=${encodeURIComponent(q)}` : '#';
 }
