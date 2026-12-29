@@ -1112,6 +1112,7 @@ export class HomeComponent {
             lat != null && lng != null && item.distanciaKm != null
               ? item.distanciaKm * 1000
               : undefined,
+          precisaoDistancia: item.precisaoDistancia ?? undefined,
           latitude: item.latitude,
           longitude: item.longitude,
         }));
