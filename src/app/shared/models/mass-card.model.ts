@@ -1,4 +1,5 @@
 import { Mass } from '../../core/interfaces/church.interface';
+import { PrecisaoDistancia } from '../utils/mass-time.utils';
 
 export type ConfidenceLevel = 'confirmed' | 'parish' | 'unverified';
 
@@ -14,9 +15,14 @@ export interface MassCardData {
   cidadeSlug: string;
   bairro: string;
   localidade: string;
+  /** Rua e número: entram na busca do Google Maps/Waze ("Como chegar"). */
+  logradouro?: string;
+  numero?: number;
   imagemUrl?: string;
   mass: Mass;
   distanceMeters?: number;
+  /** Precisão de `distanceMeters` (ver formatDistancePrecisao). Sem valor = exata. */
+  precisaoDistancia?: PrecisaoDistancia;
   latitude?: number;
   longitude?: number;
 }

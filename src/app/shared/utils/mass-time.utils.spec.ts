@@ -1,6 +1,7 @@
 import {
   formatMassTime,
   formatDistance,
+  formatDistancePrecisao,
   getNextOccurrenceMinutes,
   getMissaAgoraUrgency,
   getCountdownLabel,
@@ -260,5 +261,22 @@ describe('mass-time.utils', () => {
     it('fora da janela vira rótulo de dia, não contador', () => {
       expect(getCountdownLabel(QUA, '14:00')).toBe('Hoje às 14h');
     });
+  });
+});
+
+describe('formatDistancePrecisao', () => {
+  it('exata (ou sem precisão) usa o formato normal', () => {
+    expect(formatDistancePrecisao(350, 'exata')).toBe('350 m');
+    expect(formatDistancePrecisao(2400)).toBe('2,4 km');
+  });
+
+  it('aproximada arredonda e marca com ~', () => {
+    expect(formatDistancePrecisao(349, 'aproximada')).toBe('~300 m');
+    expect(formatDistancePrecisao(20, 'aproximada')).toBe('~100 m');
+    expect(formatDistancePrecisao(2400, 'aproximada')).toBe('~2 km');
+  });
+
+  it('cidade mostra "na sua cidade"', () => {
+    expect(formatDistancePrecisao(1200, 'cidade')).toBe('na sua cidade');
   });
 });

@@ -393,3 +393,95 @@ $texto-2: #6b7280;
     }
   }
 }
+
+// ── FILTRO DE PERÍODO E DISTÂNCIA ─────────────────────────────────────────────
+.filtro-agora {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  background: #fff;
+  border: 1px solid $borda;
+  border-radius: 1rem;
+
+  &__linha {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  &__rotulo {
+    min-width: 5.5rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $texto-2;
+    .pi { font-size: 0.75rem; margin-right: 0.25rem; }
+  }
+
+  &__opcoes {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  &__opcao {
+    min-height: 2.25rem; // alvo de toque confortável no celular
+    padding: 0.35rem 0.8rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $texto;
+    background: #fff;
+    border: 1px solid $borda;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+
+    &:hover { border-color: $laranja; background: $bege; }
+
+    &--ativa,
+    &--ativa:hover {
+      color: #fff;
+      background: $laranja;
+      border-color: $laranja;
+    }
+  }
+
+  &__padrao {
+    align-self: flex-start;
+    padding: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $laranja;
+    background: none;
+    border: none;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  &__sugestao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding: 0.45rem 1rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: $laranja;
+    background: $bege;
+    border: 1px solid $bege-borda;
+    border-radius: 999px;
+    cursor: pointer;
+
+    &:hover { border-color: $laranja; }
+  }
+}
+
+.missa-agora__vazio-acoes {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.9rem;
+}

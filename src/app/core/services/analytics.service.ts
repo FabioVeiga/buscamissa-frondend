@@ -69,6 +69,11 @@ export class AnalyticsService {
     this._send('missa_agora_card_clicked', { church_name: churchName });
   }
 
+  /** Usuário mudou o período ou a distância do Missa Agora */
+  missaAgoraFiltroAlterado(horas: number, raioKm: number): void {
+    this._send('missa_agora_filtro_alterado', { horas: String(horas), raio_km: String(raioKm) });
+  }
+
   /** Usuário salvou uma paróquia favorita */
   favoriteParishSaved(churchName: string): void {
     this._send('favorite_parish_saved', { church_name: churchName });

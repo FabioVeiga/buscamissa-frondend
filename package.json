@@ -19,6 +19,7 @@
     "indice:dev": "node scripts/gerar-indice-busca.mjs --api=https://app-buscamissa-dev-api-public.azurewebsites.net",
     "watch": "ng build --watch --configuration=development",
     "test": "ng test",
+    "comparar:ano-novo": "node scripts/comparar-ano-novo.mjs",
     "test:scripts": "node --test \"scripts/**/*.test.mjs\""
   },
   "private": true,

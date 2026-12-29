@@ -1090,7 +1090,9 @@ export class HomeComponent {
           uf: item.uf?.toLowerCase(),
           cidadeSlug: item.cidadeSlug,
           bairro: item.bairro ?? '',
-          localidade: '',
+          localidade: item.localidade ?? '',
+          logradouro: item.logradouro ?? undefined,
+          numero: item.numero ?? undefined,
           imagemUrl: item.imagemUrl,
           mass: {
             id: item.missa?.id,
@@ -1110,6 +1112,7 @@ export class HomeComponent {
             lat != null && lng != null && item.distanciaKm != null
               ? item.distanciaKm * 1000
               : undefined,
+          precisaoDistancia: item.precisaoDistancia ?? undefined,
           latitude: item.latitude,
           longitude: item.longitude,
         }));
@@ -1214,10 +1217,10 @@ export class HomeComponent {
   onNavigateClick(card: MassCardData): void {
     const url = linkGoogleMaps({
       nome: card.churchName,
+      logradouro: card.logradouro,
+      numero: card.numero,
       localidade: card.localidade,
       uf: card.uf,
-      latitude: card.latitude,
-      longitude: card.longitude,
     });
     window.open(url, '_blank', 'noopener');
     this._analytics.getDirections(card.churchName);

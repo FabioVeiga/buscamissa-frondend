@@ -126,21 +126,22 @@ export class ChurchesService {
     return this.http.post(`v1/Igreja/reportar-problema/${churchId}`, body);
   }
 
-  proximasMissas(lat?: number | null, lng?: number | null, raioKm = 10): Observable<any> {
-    let params = new HttpParams().append('RaioKm', raioKm).append('Horas', 2);
+  /** `raioKm` até 50 e `horas` de 1 a 6 (limites da API). */
+  proximasMissas(lat?: number | null, lng?: number | null, raioKm = 10, horas = 2): Observable<any> {
+    let params = new HttpParams().append('RaioKm', raioKm).append('Horas', horas);
     if (lat != null && lng != null) {
       params = params.append('Lat', lat).append('Lng', lng);
     }
     return this.http.get('v2/Igreja/proximas-missas', { params });
   }
 
-  /** Busca cidades próximas (até 100km de raio) para mostrar no grid */
+  /** Busca cidades próximas (50 km, o máximo que a API aceita) para mostrar no grid */
   cidadesProximas(lat: number, lng: number): Observable<any> {
     return this.http.get('v2/Igreja/proximas-missas', {
       params: new HttpParams()
         .append('Lat', lat)
         .append('Lng', lng)
-        .append('RaioKm', 100)
+        .append('RaioKm', 50)
         .append('Horas', 2)
     });
   }
