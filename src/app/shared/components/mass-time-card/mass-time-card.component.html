@@ -26,7 +26,7 @@
       @if (data.distanceMeters != null) {
         <span class="mass-time-card__separador" aria-hidden="true">·</span>
       }
-      <app-distance-chip [meters]="data.distanceMeters" />
+      <app-distance-chip [meters]="data.distanceMeters" [precisao]="data.precisaoDistancia" />
     </div>
   </a>
 

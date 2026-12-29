@@ -9,6 +9,24 @@ export function formatMassTime(horario: string): string {
   return `${h.toString().padStart(2, '0')}h${m.toString().padStart(2, '0')}`;
 }
 
+/** Precisão da distância devolvida pela API de próximas missas. */
+export type PrecisaoDistancia = 'exata' | 'aproximada' | 'cidade';
+
+/**
+ * Texto da distância conforme a precisão:
+ * - exata: "350 m", "2,4 km";
+ * - aproximada (coordenada antiga ou de baixa confiança): "~400 m", "~2 km";
+ * - cidade (igreja sem coordenada, medida pelo ponto médio da cidade): "na sua cidade".
+ */
+export function formatDistancePrecisao(meters: number, precisao?: PrecisaoDistancia | null): string {
+  if (precisao === 'cidade') return 'na sua cidade';
+  if (precisao === 'aproximada') {
+    if (meters < 1000) return `~${Math.max(100, Math.round(meters / 100) * 100)} m`;
+    return `~${Math.round(meters / 1000).toLocaleString('pt-BR')} km`;
+  }
+  return formatDistance(meters);
+}
+
 export function formatDistance(meters: number): string {
   if (meters < 1000) return `${Math.round(meters)} m`;
   const km = meters / 1000;

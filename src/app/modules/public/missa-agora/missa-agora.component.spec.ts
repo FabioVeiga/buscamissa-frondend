@@ -51,14 +51,71 @@ describe('MissaAgoraComponent — GPS e CEP', () => {
         { provide: ChurchesService, useValue: church },
         { provide: SeoService, useValue: { update: () => {} } },
         { provide: SeoPaginasService, useValue: { getEstados: () => of([]) } },
-        { provide: AnalyticsService, useValue: { searchStarted: () => {}, getDirections: () => {} } },
+        { provide: AnalyticsService, useValue: { searchStarted: () => {}, getDirections: () => {}, missaAgoraFiltroAlterado: () => {} } },
         { provide: FavoritesService, useValue: { listar: () => [] } },
         { provide: MetricasService, useValue: { registrarVisualizacaoPagina: () => {} } },
       ],
     });
   });
 
-  afterEach(() => fixture?.destroy());
+  beforeEach(() => localStorage.removeItem('buscamissa_filtro_missa_agora'));
+  afterEach(() => {
+    fixture?.destroy();
+    localStorage.removeItem('buscamissa_filtro_missa_agora');
+  });
+
+  describe('filtro de período e distância', () => {
+    it('sem filtro salvo, busca com o padrão (10 km, 2 h)', async () => {
+      geo.obterPosicaoAtual.and.resolveTo({ lat: -22.9, lng: -47.06 });
+      montar();
+      await esvaziar();
+      expect(church.proximasMissas).toHaveBeenCalledWith(-22.9, -47.06, 10, 2);
+      expect(comp.filtroEhPadrao).toBeTrue();
+    });
+
+    it('usa o filtro salvo no navegador', async () => {
+      localStorage.setItem('buscamissa_filtro_missa_agora', JSON.stringify({ horas: 4, raioKm: 25 }));
+      geo.obterPosicaoAtual.and.resolveTo({ lat: -22.9, lng: -47.06 });
+      montar();
+      await esvaziar();
+      expect(church.proximasMissas).toHaveBeenCalledWith(-22.9, -47.06, 25, 4);
+    });
+
+    it('trocar o filtro refaz a busca da mesma origem e salva; voltar ao padrão apaga o salvo', async () => {
+      geo.obterPosicaoAtual.and.resolveTo({ lat: -22.9, lng: -47.06 });
+      montar();
+      await esvaziar();
+
+      comp.alterarFiltro({ raioKm: 50 });
+      expect(church.proximasMissas.calls.mostRecent().args).toEqual([-22.9, -47.06, 50, 2]);
+      expect(JSON.parse(localStorage.getItem('buscamissa_filtro_missa_agora')!)).toEqual({ horas: 2, raioKm: 50 });
+
+      comp.restaurarFiltroPadrao();
+      expect(church.proximasMissas.calls.mostRecent().args).toEqual([-22.9, -47.06, 10, 2]);
+      expect(localStorage.getItem('buscamissa_filtro_missa_agora')).toBeNull();
+    });
+
+    it('lista vazia sugere o próximo degrau de distância e de período', async () => {
+      geo.obterPosicaoAtual.and.resolveTo({ lat: -22.9, lng: -47.06 });
+      montar();
+      await esvaziar();
+      fixture.detectChanges();
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Ampliar para 25 km');
+      expect(texto).toContain('Ver as próximas 4 horas');
+    });
+
+    it('repassa a precisão da distância da API para o card', async () => {
+      church.proximasMissas.and.returnValue(of({ data: [
+        { igrejaId: 1, nome: 'A', slug: 'a', uf: 'SP', cidadeSlug: 'x', distanciaKm: 1.2, precisaoDistancia: 'cidade', missa: {} },
+      ] }));
+      geo.obterPosicaoAtual.and.resolveTo({ lat: -22.9, lng: -47.06 });
+      montar();
+      await esvaziar();
+      expect(comp.missas[0].precisaoDistancia).toBe('cidade');
+    });
+  });
 
   describe('falha do GPS não é tratada como permissão negada', () => {
     it('recusa do usuário ("negada") → denied e aviso de permissão, sem toast de indisponibilidade', async () => {
@@ -119,7 +176,7 @@ describe('MissaAgoraComponent — GPS e CEP', () => {
       await buscarCep();
 
       expect(geo.consultarCepDetalhado).toHaveBeenCalledWith('01001000');
-      expect(church.proximasMissas).toHaveBeenCalledWith(-23.55, -46.63, 10);
+      expect(church.proximasMissas).toHaveBeenCalledWith(-23.55, -46.63, 10, 2);
       expect(comp.geoStatus).toBe('found');
       expect(comp.cidadeDetectada).toBe('São Paulo');
       expect(comp.cidadeDetectadaUf).toBe('SP');
@@ -206,7 +263,7 @@ describe('MissaAgoraComponent — GPS e CEP', () => {
       await esvaziar();
 
       expect(church.proximasMissas).toHaveBeenCalledTimes(1);
-      expect(church.proximasMissas).toHaveBeenCalledWith(-23.55, -46.63, 10);
+      expect(church.proximasMissas).toHaveBeenCalledWith(-23.55, -46.63, 10, 2);
       expect(church.cidadesProximas).toHaveBeenCalledTimes(1);
       expect(geo.reverseGeocode).not.toHaveBeenCalled();
       expect(comp.cidadeDetectada).toBe('São Paulo');

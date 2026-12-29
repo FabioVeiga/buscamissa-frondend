@@ -16,6 +16,10 @@ import { linkGoogleMaps } from "../../../shared/utils/navegacao.utils";
 import { CIDADES_POPULARES_MISSA_AGORA } from "../../../core/constants/cidades-populares";
 import { ErroGeolocalizacao, GeolocationService } from "../../../core/services/geolocation.service";
 import { MetricasService, PaginaMetrica } from "../../../core/services/metricas.service";
+import {
+  FiltroMissaAgora, FILTRO_MISSA_AGORA_PADRAO, OPCOES_HORAS, OPCOES_RAIO_KM,
+  ehPadrao, lerFiltroMissaAgora, rotuloHoras, salvarFiltroMissaAgora,
+} from "../../../shared/utils/filtro-missa-agora";
 import { MessageService } from "primeng/api";
 import { PrimeNgModule } from "../../../shared/primeng.module";
 
@@ -69,6 +73,47 @@ export class MissaAgoraComponent implements OnInit, OnDestroy {
   private _todasCidades: { nome: string; uf: string; slug: string }[] | null = null;
   private _carregandoCidades = false;
 
+  // ── Filtro de período e distância (salvo só no navegador) ──
+  readonly opcoesHoras = OPCOES_HORAS;
+  readonly opcoesRaioKm = OPCOES_RAIO_KM;
+  /** No prerender fica o padrão; no browser, o que o usuário salvou (ngOnInit). */
+  filtro: FiltroMissaAgora = { ...FILTRO_MISSA_AGORA_PADRAO };
+  /** Última origem buscada (GPS ou CEP): trocar o filtro refaz a busca dela. */
+  private _ultimaOrigem: { lat: number; lng: number } | null = null;
+
+  get filtroEhPadrao(): boolean {
+    return ehPadrao(this.filtro);
+  }
+
+  get rotuloPeriodo(): string {
+    return rotuloHoras(this.filtro.horas);
+  }
+
+  /** Próximo degrau de distância, para a sugestão da lista vazia (null se já está no máximo). */
+  get raioMaior(): number | null {
+    return OPCOES_RAIO_KM.find((r) => r > this.filtro.raioKm) ?? null;
+  }
+
+  /** Próximo degrau de período, para a sugestão da lista vazia (null se já está no máximo). */
+  get horasMaior(): number | null {
+    return OPCOES_HORAS.find((h) => h > this.filtro.horas) ?? null;
+  }
+
+  rotuloHoras = rotuloHoras;
+
+  alterarFiltro(parcial: Partial<FiltroMissaAgora>): void {
+    const novo = { ...this.filtro, ...parcial };
+    if (novo.horas === this.filtro.horas && novo.raioKm === this.filtro.raioKm) return;
+    this.filtro = novo;
+    if (this._isBrowser) salvarFiltroMissaAgora(localStorage, novo);
+    this._analytics.missaAgoraFiltroAlterado(novo.horas, novo.raioKm);
+    if (this._ultimaOrigem) this._buscarMissas(this._ultimaOrigem.lat, this._ultimaOrigem.lng);
+  }
+
+  restaurarFiltroPadrao(): void {
+    this.alterarFiltro({ ...FILTRO_MISSA_AGORA_PADRAO });
+  }
+
   // ── Ajuda de permissão de localização (alert colapsado) ──
   mostrarAjudaGeo = false;
 
@@ -95,6 +140,7 @@ export class MissaAgoraComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this._metricas.registrarVisualizacaoPagina(PaginaMetrica.MissaAgora);
     this._loadFavoritas();
+    if (this._isBrowser) this.filtro = lerFiltroMissaAgora(localStorage);
     this._seo.update({
       title: 'Missa Agora | BuscaMissa',
       description: 'Veja as missas que estão acontecendo agora ou nas próximas 2 horas perto de você.',
@@ -190,12 +236,13 @@ export class MissaAgoraComponent implements OnInit, OnDestroy {
   }
 
   private _buscarMissas(lat: number, lng: number): void {
+    this._ultimaOrigem = { lat, lng };
     this.isLoading = true;
     // Uma busca já em voo pode terminar depois de o usuário trocar de origem: só a da
     // geração atual escreve no estado (a mais nova controla o `isLoading`).
     const geracao = this._geracao;
     const atual = () => geracao === this._geracao;
-    this._church.proximasMissas(lat, lng, 10).subscribe({
+    this._church.proximasMissas(lat, lng, this.filtro.raioKm, this.filtro.horas).subscribe({
       next: (res: any) => {
         if (!atual()) return;
         const items: any[] = res?.data ?? res ?? [];
@@ -221,6 +268,7 @@ export class MissaAgoraComponent implements OnInit, OnDestroy {
             statusConfianca: item.missa?.statusConfianca,
           } as Mass,
           distanceMeters: item.distanciaKm != null ? item.distanciaKm * 1000 : undefined,
+          precisaoDistancia: item.precisaoDistancia ?? undefined,
           latitude: item.latitude,
           longitude: item.longitude,
         }));

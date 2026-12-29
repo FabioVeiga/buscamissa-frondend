@@ -1,5 +1,5 @@
 import { Component, Input, OnChanges } from '@angular/core';
-import { formatDistance } from '../../utils/mass-time.utils';
+import { formatDistancePrecisao, PrecisaoDistancia } from '../../utils/mass-time.utils';
 
 @Component({
   selector: 'app-distance-chip',
@@ -10,10 +10,12 @@ import { formatDistance } from '../../utils/mass-time.utils';
 })
 export class DistanceChipComponent implements OnChanges {
   @Input() meters?: number | null;
+  /** exata (padrão), aproximada ("~2 km") ou cidade ("na sua cidade"). */
+  @Input() precisao?: PrecisaoDistancia | null;
 
   formatted = '';
 
   ngOnChanges(): void {
-    this.formatted = this.meters != null ? formatDistance(this.meters) : '';
+    this.formatted = this.meters != null ? formatDistancePrecisao(this.meters, this.precisao) : '';
   }
 }

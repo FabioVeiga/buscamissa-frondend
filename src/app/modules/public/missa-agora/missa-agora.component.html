@@ -5,7 +5,7 @@
     <h1 class="missa-agora__titulo">Encontre uma missa <span class="missa-agora__titulo-destaque">perto</span> de você</h1>
     <p class="missa-agora__sub">
       <span class="missa-agora__sub-icon"><i class="pi pi-clock"></i></span>
-      Veja as próximas missas acontecendo perto de você nas próximas 2 horas.
+      Veja as próximas missas acontecendo perto de você nas próximas {{ rotuloPeriodo }}.
     </p>
   </header>
 
@@ -40,6 +40,29 @@
     </ng-template>
   </div>
 
+  <!-- ══ FILTRO: período e distância (salvo só neste navegador) ══ -->
+  <div class="filtro-agora" *ngIf="geoStatus === 'found'" role="group" aria-label="Filtro de período e distância">
+    <div class="filtro-agora__linha">
+      <span class="filtro-agora__rotulo"><i class="pi pi-clock"></i> Próximas</span>
+      <div class="filtro-agora__opcoes">
+        <button type="button" class="filtro-agora__opcao" *ngFor="let h of opcoesHoras"
+                [class.filtro-agora__opcao--ativa]="filtro.horas === h" [attr.aria-pressed]="filtro.horas === h"
+                (click)="alterarFiltro({ horas: h })">{{ h }} h</button>
+      </div>
+    </div>
+    <div class="filtro-agora__linha">
+      <span class="filtro-agora__rotulo"><i class="pi pi-map-marker"></i> Até</span>
+      <div class="filtro-agora__opcoes">
+        <button type="button" class="filtro-agora__opcao" *ngFor="let r of opcoesRaioKm"
+                [class.filtro-agora__opcao--ativa]="filtro.raioKm === r" [attr.aria-pressed]="filtro.raioKm === r"
+                (click)="alterarFiltro({ raioKm: r })">{{ r }} km</button>
+      </div>
+    </div>
+    <button type="button" class="filtro-agora__padrao" *ngIf="!filtroEhPadrao" (click)="restaurarFiltroPadrao()">
+      Voltar ao padrão (2 h · 10 km)
+    </button>
+  </div>
+
   <!-- ══ RESULTADOS: contagem + lista (cards de busca continuam acima, compactos) ══ -->
   <ng-container *ngIf="temResultados">
     <div class="missa-agora__contagem">
@@ -70,9 +93,18 @@
     <i class="pi pi-clock missa-agora__vazio-icon"></i>
     <p class="missa-agora__vazio-titulo">Nenhuma missa próxima</p>
     <p class="missa-agora__vazio-desc">
-      Não encontramos missas nas próximas 2 horas num raio de 10 km<span *ngIf="cidadeDetectada"> de {{ cidadeDetectada }}</span>.
-      Tente buscar por CEP ou por cidade abaixo.
+      Não encontramos missas nas próximas {{ rotuloPeriodo }} num raio de {{ filtro.raioKm }} km<span *ngIf="cidadeDetectada"> de {{ cidadeDetectada }}</span>.
+      <ng-container *ngIf="raioMaior || horasMaior; else semAmpliar">Tente ampliar a busca:</ng-container>
+      <ng-template #semAmpliar>Tente buscar por CEP ou por cidade abaixo.</ng-template>
     </p>
+    <div class="missa-agora__vazio-acoes" *ngIf="raioMaior || horasMaior">
+      <button type="button" class="filtro-agora__sugestao" *ngIf="raioMaior" (click)="alterarFiltro({ raioKm: raioMaior! })">
+        <i class="pi pi-map-marker"></i> Ampliar para {{ raioMaior }} km
+      </button>
+      <button type="button" class="filtro-agora__sugestao" *ngIf="horasMaior" (click)="alterarFiltro({ horas: horasMaior! })">
+        <i class="pi pi-clock"></i> Ver as próximas {{ rotuloHoras(horasMaior!) }}
+      </button>
+    </div>
   </div>
 
   <!-- ══ DIVIDER ══ -->
@@ -155,7 +187,8 @@
 
   <!-- ══ FAQ ══ -->
   <p class="missa-agora__faq">
-    Mostramos missas que começam nas próximas 2 horas, ordenadas por horário e proximidade.
+    Mostramos missas que começam nas próximas {{ rotuloPeriodo }}, até {{ filtro.raioKm }} km, ordenadas por horário e proximidade.
+    Igrejas com localização aproximada aparecem com "~" na distância.
   </p>
 
   <p-toast></p-toast>
