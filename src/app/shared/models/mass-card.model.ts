@@ -14,6 +14,9 @@ export interface MassCardData {
   cidadeSlug: string;
   bairro: string;
   localidade: string;
+  /** Rua e número: entram na busca do Google Maps/Waze ("Como chegar"). */
+  logradouro?: string;
+  numero?: number;
   imagemUrl?: string;
   mass: Mass;
   distanceMeters?: number;
