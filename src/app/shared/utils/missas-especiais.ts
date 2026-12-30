@@ -89,11 +89,6 @@ export function situacaoData(iso: string, agora: Date): SituacaoData {
   return dataConsultavel(iso, agora) ? 'disponivel' : 'futura';
 }
 
-/** Primeira data do evento ainda consultável (ou a primeira, se nenhuma for). */
-export function dataPadrao(evento: EventoEspecial, agora: Date): DataEvento {
-  return evento.datas.find(d => dataConsultavel(dataIsoDoEvento(evento, d.chave, agora), agora)) ?? evento.datas[0];
-}
-
 /** Só as missas de data específica naquela data, por horário. Regulares nunca entram. */
 export function missasEspeciaisNaData(missas: Mass[] | null | undefined, iso: string): Mass[] {
   return (missas ?? [])
