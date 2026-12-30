@@ -1,93 +1,123 @@
 /**
- * Atualiza `scripts/data/paroquias-demanda.json` — a ordem por demanda do "resto" do
- * prerender de paróquias — a partir de um export do Google Search Console.
+ * Gera, no mesmo ciclo, os DOIS arquivos de dados do prerender de paróquias e o relatório
+ * da troca. MANUAL, fora do build. Regras em `lib/demanda-paroquias.mjs`; passo a passo em
+ * `docs/prerender-paroquias-criterio.md`.
  *
- * NÃO roda no build. É manual, no máximo uma vez por mês, e o resultado é revisado e
- * commitado como qualquer código (o build só lê o arquivo).
+ *   node scripts/atualizar-demanda-paroquias.mjs \
+ *     --gsc paroquias.csv --gsc-cidades cidades.csv \
+ *     --sitemap sitemap.xml --sitemap-url https://buscamissa.com.br/sitemap.xml \
+ *     --data 2026-12-30 --saida ../lista-nova \
+ *     [--cache .prerender-cache | --sitemap-api api.xml --cache-antigo paroquias.json] \
+ *     [--dist dist/busca-missa/browser] \
+ *     [--min-cliques 1] [--min-cliques-cidade 20] [--min-cliques-entrada 2] [--max-demanda 600]
  *
- * Uso:
- *   node scripts/atualizar-demanda-paroquias.mjs --gsc caminho/gsc.csv \
- *     --janela 2026-09-01:2026-10-24 [--cache .prerender-cache/paroquias.json] \
- *     [--hoje 2026-10-27] [--max-trocas 150] [--desde-semente 2026-08-23]
- *
- * Sem arquivo anterior (primeira geração), parte do resto que o critério de qualidade
- * prerenderiza hoje — as regras de saída valem para ele também. A primeira geração
- * (Fase 1, out/2026) usou `--max-trocas 600`; os ciclos seguintes usam o padrão.
- *
- * `--gsc`: CSV com cabeçalho `mes,caminho,impressoes,cliques` — uma linha por página
- * de paróquia por mês. Export do Search Console (Supermetrics: data source GW,
- * conta sc-domain:buscamissa.com.br, report_type STANDARD, campos
- * Yearmonth, pagepath, clicks, impressions, filtro `pagepath =@ /paroquia/`).
- * Use os ~2 últimos meses: o site cresceu muito em 2026 e janelas longas pesam
- * meses em que ele era bem menor.
- *
- * `--cache`: o mesmo `paroquias.json` do prebuild (`node scripts/baixar-bulk-prerender.mjs prod`).
- *
- * Reversão: commitar a versão anterior do arquivo, ou `PRERENDER_PAROQUIAS_CRITERIO=qualidade`
- * no build (ver `selecionar-paroquias-prerender.mjs`).
+ * `--gsc`: CSV com cabeçalho `periodo,caminho,impressoes,cliques`; `periodo` é
+ *   `AAAA-MM-DD:AAAA-MM-DD`, com pelo menos dois períodos separados.
+ * `--gsc-cidades`: CSV com cabeçalho `caminho,cliques`, da mesma janela.
+ * `--data`: dia do sitemap publicado. Não há relógio no processo: as mesmas entradas
+ *   geram os mesmos arquivos, byte a byte.
+ * `--saida`: pasta NOVA, sempre explícita. A lista em uso (`scripts/data/`) só muda quando
+ *   alguém copia os dois JSON para lá e commita.
+ * `--sitemap-api` + `--cache-antigo`: prévia sem a base do dia (ver `baseAproximada`).
+ * `--dist`: último dist gerado; confere os arquivos fixos e projeta os MB.
  */
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { baseAproximada, gerarListas } from './lib/demanda-paroquias.mjs';
+import { medirDist } from './lib/orcamento-arquivos.mjs';
+import { chaveDeCidade, chaveDeParoquia } from './lib/protecao-prerender.mjs';
+import { relatorioCsv, relatorioMarkdown } from './lib/relatorio-demanda.mjs';
+import { ARQUIVO_PROTECAO, contarCidades } from './lib/selecionar-paroquias-prerender.mjs';
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { ARQUIVO_DEMANDA } from './lib/selecionar-paroquias-prerender.mjs';
-import { anteriorPelaQualidade, atualizarDemanda, CRITERIOS_PADRAO } from './lib/demanda-paroquias.mjs';
+const texto = { type: 'string' };
+const OBRIGATORIOS = ['gsc', 'gsc-cidades', 'sitemap', 'sitemap-url', 'data', 'saida'];
 
-function argumento(nome, padrao) {
-  const i = process.argv.indexOf(`--${nome}`);
-  return i >= 0 ? process.argv[i + 1] : padrao;
+const lerJson = (arquivo) => JSON.parse(readFileSync(arquivo, 'utf-8'));
+const locs = (arquivo) => [...readFileSync(arquivo, 'utf-8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+function lerCsv(arquivo, colunas) {
+  const [cabecalho, ...linhas] = readFileSync(arquivo, 'utf-8').replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  const nomes = cabecalho.replace(/"/g, '').split(',').map((c) => c.trim());
+  for (const c of colunas) if (!nomes.includes(c)) throw new Error(`coluna "${c}" ausente em ${arquivo}`);
+  return linhas.map((l) => Object.fromEntries(l.replace(/"/g, '').split(',').map((v, i) => [nomes[i], v.trim()])));
 }
 
-function lerCsv(caminho) {
-  const [cabecalho, ...linhas] = readFileSync(caminho, 'utf-8').trim().split(/\r?\n/);
-  const colunas = cabecalho.split(',').map((c) => c.trim());
-  for (const obrigatoria of ['mes', 'caminho', 'impressoes', 'cliques']) {
-    if (!colunas.includes(obrigatoria)) throw new Error(`coluna "${obrigatoria}" ausente em ${caminho}`);
+function lerBase(args, atuais) {
+  if (!args['sitemap-api']) {
+    return {
+      lista: lerJson(join(args.cache, 'paroquias.json')),
+      cidades: contarCidades(lerJson(join(args.cache, 'cidades.json'))),
+      aproximada: false,
+    };
   }
-  return linhas.map((l) => Object.fromEntries(l.split(',').map((v, i) => [colunas[i], v.trim()])));
+  if (!args['cache-antigo']) throw new Error('--sitemap-api exige --cache-antigo (de onde vem a qualidade).');
+  const urls = locs(args['sitemap-api']);
+  const lista = baseAproximada({
+    cacheAntigo: lerJson(args['cache-antigo']),
+    chavesApi: urls.map(chaveDeParoquia).filter(Boolean),
+    atuais: atuais.map(chaveDeParoquia).filter(Boolean),
+    cidadesPisoAnterior: lerJson(ARQUIVO_PROTECAO).cidadesComDemanda,
+  });
+  return { lista, cidades: new Set(urls.map(chaveDeCidade).filter(Boolean)).size, aproximada: true };
 }
 
-const gscCsv = argumento('gsc');
-const janela = argumento('janela');
-if (!gscCsv || !janela) {
-  console.error('uso: node scripts/atualizar-demanda-paroquias.mjs --gsc <csv> --janela AAAA-MM-DD:AAAA-MM-DD');
+function criterio(args, nome) {
+  if (args[nome] === undefined) return undefined;
+  const n = Number(args[nome]);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--${nome}=${args[nome]} inválido (inteiro a partir de 1).`);
+  return n;
+}
+
+function main() {
+  const { values: args } = parseArgs({
+    options: Object.fromEntries(
+      [...OBRIGATORIOS, 'sitemap-api', 'cache-antigo', 'dist', 'min-cliques', 'min-cliques-cidade', 'min-cliques-entrada', 'max-demanda']
+        .map((n) => [n, texto])
+        .concat([['cache', { type: 'string', default: '.prerender-cache' }]]),
+    ),
+  });
+  const faltam = OBRIGATORIOS.filter((n) => !args[n]);
+  if (faltam.length) throw new Error(`faltam ${faltam.map((n) => `--${n}`).join(', ')} (uso no topo do script).`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.data)) throw new Error('--data deve ser AAAA-MM-DD.');
+  if (existsSync(args.saida) && readdirSync(args.saida).length) throw new Error(`--saida ${args.saida} já tem arquivos; use uma pasta nova.`);
+
+  const atuais = locs(args.sitemap);
+  const base = lerBase(args, atuais);
+  const criterios = Object.fromEntries(
+    Object.entries({
+      minCliques: criterio(args, 'min-cliques'),
+      minCliquesCidade: criterio(args, 'min-cliques-cidade'),
+      minCliquesEntrada: criterio(args, 'min-cliques-entrada'),
+      maxDemanda: criterio(args, 'max-demanda'),
+    }).filter(([, v]) => v !== undefined),
+  );
+  const { protecao, demanda, relatorio } = gerarListas({
+    ...base,
+    gsc: lerCsv(args.gsc, ['periodo', 'caminho', 'impressoes', 'cliques']),
+    gscCidades: lerCsv(args['gsc-cidades'], ['caminho', 'cliques']),
+    atuais,
+    data: args.data,
+    sitemapUrl: args['sitemap-url'],
+    medicao: args.dist ? medirDist(args.dist) : null,
+    criterios,
+  });
+
+  mkdirSync(args.saida, { recursive: true });
+  const gravar = (nome, conteudo) => writeFileSync(join(args.saida, nome), conteudo);
+  gravar('prerender-protecao.json', `${JSON.stringify(protecao, null, 2)}\n`);
+  gravar('paroquias-demanda.json', `${JSON.stringify(demanda, null, 2)}\n`);
+  gravar('entradas.csv', relatorioCsv(relatorio.entradas, 'camada'));
+  gravar('saidas.csv', relatorioCsv(relatorio.saidas, 'motivo'));
+  gravar('mantidas-sem-clique.csv', relatorioCsv(relatorio.mantidasSemClique, 'camada'));
+  const md = relatorioMarkdown(relatorio, { aproximada: base.aproximada, data: args.data });
+  gravar('relatorio.md', md);
+  console.log(md);
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`❌ ${err?.message ?? err}`);
   process.exit(1);
 }
-const [inicio, fim] = janela.split(':');
-const cache = argumento('cache', join('.prerender-cache', 'paroquias.json'));
-const hoje = argumento('hoje', new Date().toISOString().slice(0, 10));
-const maxTrocas = Number(argumento('max-trocas', CRITERIOS_PADRAO.maxTrocas));
-
-const saida = join(process.cwd(), ARQUIVO_DEMANDA);
-const lista = JSON.parse(readFileSync(cache, 'utf-8'));
-
-// Sem arquivo anterior, o ponto de partida é o que o critério de qualidade prerenderiza
-// hoje — no ar desde a decisão do teto de 1.900 (2026-08-23, ver app.routes.server.ts).
-const semente = argumento('desde-semente', '2026-08-23');
-const anterior = existsSync(saida)
-  ? JSON.parse(readFileSync(saida, 'utf-8'))
-  : anteriorPelaQualidade(lista, semente);
-
-const { resto, relatorio } = atualizarDemanda({
-  lista,
-  gsc: lerCsv(gscCsv),
-  anterior,
-  hoje,
-  criterios: { maxTrocas },
-});
-
-const arquivo = {
-  versao: 1,
-  geradoEm: hoje,
-  fonte: 'Google Search Console — impressões por página /paroquia/',
-  janela: { inicio, fim },
-  criterios: relatorio.criterios,
-  vagas: relatorio.vagas,
-  resto,
-};
-mkdirSync(dirname(saida), { recursive: true });
-writeFileSync(saida, JSON.stringify(arquivo, null, 2) + '\n');
-
-const porMotivo = (lista) => Object.entries(lista.reduce((a, x) => ({ ...a, [x.motivo]: (a[x.motivo] ?? 0) + 1 }), {}));
-console.log(`[demanda-paroquias] piso ${relatorio.piso} + citação ${relatorio.citacao} = ${relatorio.fixas} fixas | ${relatorio.vagas} vagas no resto`);
-console.log(`[demanda-paroquias] resto por demanda: ${resto.length} | entradas ${JSON.stringify(porMotivo(relatorio.entradas))} | saídas ${JSON.stringify(porMotivo(relatorio.saidas))} | trocas ${relatorio.trocas}/${maxTrocas}`);
-console.log(`[demanda-paroquias] gravado em ${ARQUIVO_DEMANDA}`);

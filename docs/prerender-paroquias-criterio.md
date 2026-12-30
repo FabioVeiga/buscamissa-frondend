@@ -51,6 +51,8 @@ O staging, com a base de dev e o critério `demanda`, tem margem bem acima de 15
 
 ## Reversão da produção
 
+> **Desde dez/2026 os passos abaixo não funcionam mais.** Com 3.048 cidades, `demanda` e `qualidade` (1.900 paróquias) dão margem de −542 arquivos (`margemNaReversao`), e nenhuma exceção aceita margem negativa. Para desfazer uma troca de lista, reverta o commit de `scripts/data/` e publique.
+
 1. Criar ou alterar a variável `PRERENDER_PAROQUIAS_CRITERIO_PRODUCAO` com `demanda` (ou `qualidade`). Não precisa de commit e não afeta o staging.
 2. **Hoje** a reversão também exige `PRERENDER_ACEITAR_MARGEM_PRODUCAO`: `demanda` e `qualidade` usam o teto fixo de 1.900, que não desconta as cidades, e a margem fica abaixo da folga de 150. **Calcule o valor na hora da reversão; não copie um número antigo**, porque ele cai 1 a cada cidade nova na base:
 
@@ -69,9 +71,23 @@ Para validar a V8 com dados reais sem publicar, use `npm run build:prod` local c
 
 ## Arquivos de dados — regeneração conjunta
 
-Os dois são gerados fora do build, **no mesmo ciclo**, com a mesma data final de Search Console e o sitemap publicado no mesmo dia:
+Os dois são gerados fora do build por **um** comando, com a mesma janela do Search Console e o sitemap publicado do dia:
 
-1. `node scripts/atualizar-demanda-paroquias.mjs …` → `scripts/data/paroquias-demanda.json`
-2. `node scripts/gerar-protecao-prerender.mjs --sitemap <xml> --sitemap-url <url> --sitemap-data <AAAA-MM-DD> --gsc-paroquias <csv> --gsc-cidades <csv> --janela <inicio>:<fim> --saida scripts/data/prerender-protecao.json`
+```
+node scripts/atualizar-demanda-paroquias.mjs \
+  --gsc paroquias.csv --gsc-cidades cidades.csv \
+  --sitemap sitemap.xml --sitemap-url https://buscamissa.com.br/sitemap.xml \
+  --data AAAA-MM-DD --saida <pasta nova>
+```
+
+Ele grava `prerender-protecao.json`, `paroquias-demanda.json`, `relatorio.md` e três CSV (entradas, saídas e atuais sem clique que ficam) na pasta indicada. **Nada muda no site** até alguém copiar os dois JSON para `scripts/data/` e commitar. Sem relógio no processo: as mesmas entradas geram os mesmos arquivos.
+
+- **Vagas** = teto do build (`tetoParoquias`) − obrigatórias (`camadasObrigatoriasV8`: piso, citação e protegidas). São as funções do próprio build; não duplique a conta. Até dez/2026 o gerador fazia 1.900 − uma paróquia por cidade; com 2.657 cidades o resultado era −772, gravado como 0.
+- **Regras** (padrões): protege quem já tem HTML e ≥ 1 clique; cidade reserva vaga com ≥ 20 cliques; entra quem tem ≥ 2 cliques e impressão em todos os períodos, com peso para clique constante. Se as obrigatórias não couberem, o comando falha: suba `--min-cliques` (o relatório mostra quem sai), nunca `MAX_FILES` só para caber.
+- **Trocas por ciclo**: `--max-demanda 150` limita as entradas por demanda; o resto fica com as páginas atuais.
+- **Sem a base do dia** (o bulk exige a chave de build): `--sitemap-api <sitemap da API> --cache-antigo <paroquias.json antigo>` gera uma prévia. Os dois JSON valem do mesmo jeito; entradas e saídas são aproximadas, porque a escolha do piso depende da qualidade atual.
+- **`--dist <dist/…/browser>`** confere os arquivos fixos reais e projeta os MB.
+
+`gerar-protecao-prerender.mjs` continua disponível para regenerar só a proteção.
 
 O build loga as duas janelas e avisa quando uma terminou há mais de 45 dias ou quando as datas finais divergem mais de 14 dias. Chaves protegidas ou atuais que sumiram da base acima de 2% fazem o build falhar: regenere.

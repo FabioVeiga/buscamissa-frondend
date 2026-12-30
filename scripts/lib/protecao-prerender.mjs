@@ -6,7 +6,7 @@
  *    que só lista o que tem HTML).
  *  - `protegidas`: as `atuais` com pelo menos `minCliques` cliques no Search Console.
  *  - `cidadesComDemanda`: cidades cuja página `/missas/{uf}/{cidade}` teve pelo menos
- *    `minCliques` cliques — são as que mantêm uma paróquia no piso.
+ *    `minCliquesCidade` cliques (padrão: o mesmo `minCliques`) — são as que mantêm uma paróquia no piso.
  */
 
 const RE_PAROQUIA = /^\/paroquia\/([^/]+)\/([^/]+)\/([^/?#]+)\/?$/;
@@ -34,7 +34,7 @@ function somarCliques(linhas, extrairChave) {
   return total;
 }
 
-export function montarProtecao({ atuais, gscParoquias, gscCidades, hoje, fontes, minCliques = 1 }) {
+export function montarProtecao({ atuais, gscParoquias, gscCidades, hoje, fontes, minCliques = 1, minCliquesCidade = minCliques }) {
   const chavesAtuais = [...new Set(atuais.map(chaveDeParoquia).filter(Boolean))].sort();
   const cliquesParoquia = somarCliques(gscParoquias, chaveDeParoquia);
   const cliquesCidade = somarCliques(gscCidades, chaveDeCidade);
@@ -45,9 +45,9 @@ export function montarProtecao({ atuais, gscParoquias, gscCidades, hoje, fontes,
     .sort((a, b) => b.cliques - a.cliques || a.chave.localeCompare(b.chave));
 
   const cidadesComDemanda = [...cliquesCidade]
-    .filter(([, cliques]) => cliques >= minCliques)
+    .filter(([, cliques]) => cliques >= minCliquesCidade)
     .map(([chave]) => chave)
     .sort();
 
-  return { versao: 1, geradoEm: hoje, fontes, criterios: { minCliques }, cidadesComDemanda, atuais: chavesAtuais, protegidas };
+  return { versao: 1, geradoEm: hoje, fontes, criterios: { minCliques, minCliquesCidade }, cidadesComDemanda, atuais: chavesAtuais, protegidas };
 }

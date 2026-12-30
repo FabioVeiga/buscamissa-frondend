@@ -1,7 +1,7 @@
 import { readdirSync, statSync, existsSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { ARQUIVOS_FIXOS, avaliarMargem, MAX_FILES, medirDiretorio, medirFixos, VARIAVEL_EXCECAO_MARGEM } from './lib/orcamento-arquivos.mjs';
+import { ARQUIVOS_ANCORA, ARQUIVOS_FIXOS, avaliarMargem, estimarDistribuicao, LIMITE_MB, MAX_FILES, medirDiretorio, medirFixos, SEGUNDOS_ANCORA, SEGUNDOS_POR_ARQUIVO, VARIAVEL_EXCECAO_MARGEM } from './lib/orcamento-arquivos.mjs';
 
 /**
  * Guard-rail da ESTEIRA de build (Auditoria2 / Fase 3). Roda no postbuild, depois
@@ -43,7 +43,7 @@ const ROOT = join(__dirname, '..');
 //   2. os 4 blocos <script> inline de src/index.html — ~2,5 KB idênticos por página,
 //      dedupáveis para arquivo externo (cuidado: mexe no timing do Consent Mode).
 // Juntos economizam ~5,2 KB/página ≈ 30 MB em prod, levando a projeção a ~181 MB.
-const LIMITE_MB = 220;
+// O valor (LIMITE_MB) mora em lib/orcamento-arquivos.mjs, junto com MAX_FILES.
 const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 // Teto da DISTRIBUIÇÃO — o guard que mais importa.
 //
@@ -79,23 +79,11 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 // fallback e o proxy devolve 200 com o HTML da HOME, e o Google indexa duplicata. Hoje
 // já são ~2.900 das 4.837 paróquias nessa situação (MAX_PAROQUIAS_PRERENDER = 1900).
 // Se a projeção passar do teto de tempo, a saída é avaliar o SWA Standard.
-const SEGUNDOS_POR_ARQUIVO = 0.074;
 const TETO_DISTRIBUICAO_S = 200;
 // Rede de segurança contra geração em massa acidental (um getPrerenderParams sem filtro),
 // independente da estimativa de tempo (MAX_FILES, abaixo).
 // MAX_FILES mora em lib/orcamento-arquivos.mjs: o teto dinâmico de paróquias do
 // prerender usa o mesmo número para não gerar mais páginas do que este guard aceita.
-
-/**
- * Tempo estimado de distribuição. Ancorado na medição de 31/08 e 02/09 (3.276 arquivos
- * → 94 s de média) e extrapolado pela inclinação observada, em vez de multiplicar a
- * contagem crua — o deploy tem um custo fixo que a multiplicação simples ignoraria.
- */
-const ARQUIVOS_ANCORA = 3276;
-const SEGUNDOS_ANCORA = 94;
-function estimarDistribuicao(arquivos) {
-  return SEGUNDOS_ANCORA + (arquivos - ARQUIVOS_ANCORA) * SEGUNDOS_POR_ARQUIVO;
-}
 
 /** Acha dist/<app>/browser varrendo os apps sob dist/. */
 function acharBrowserDir(base) {
