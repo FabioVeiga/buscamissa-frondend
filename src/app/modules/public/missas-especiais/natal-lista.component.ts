@@ -1,9 +1,9 @@
-import { ChangeDetectorRef, Component, ElementRef, OnInit, PLATFORM_ID, ViewEncapsulation, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, OnInit, PLATFORM_ID, ViewEncapsulation, afterNextRender, inject, output } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { STATES } from '../../../core/constants/states';
-import { isoLocal } from '../../../shared/utils/missas-especiais';
 import { formatarHora } from '../../../shared/utils/recorrencia-missa';
+import { listaSoFutura } from './agenda-especiais';
 import { LISTA_NATAL_SERVIDOR, ListaNatal } from './natal-lista';
 import { lerListaDoHtml } from './natal-lista-html';
 
@@ -27,26 +27,35 @@ export class NatalListaComponent implements OnInit {
   private _cdr = inject(ChangeDetectorRef);
   private _isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
+  /** A lista completa, para a página montar os filtros; null se não foi possível obtê-la. */
+  readonly carregada = output<ListaNatal | null>();
+
   lista: ListaNatal | null = null;
-  /** Vazio no servidor: "já passou" depende do relógio do navegador. */
-  hoje = '';
   readonly formatarHora = formatarHora;
 
+  constructor() {
+    // Só depois da hidratação: o primeiro desenho tem de ser igual ao HTML do servidor.
+    afterNextRender(async () => this._publicar(this.lista ?? await this._baixar()));
+  }
+
   ngOnInit(): void {
-    if (this._isBrowser) this.hoje = isoLocal(new Date());
     // No navegador os dados vêm do próprio HTML prerenderizado (ver lerListaDoHtml).
     this.lista = this._porNomeDoEstado(
       this._servidor ?? (this._isBrowser ? lerListaDoHtml(this._host.nativeElement) : null));
-    if (this._isBrowser && !this.lista) void this._baixar(); // navegação dentro do site
   }
 
-  private async _baixar(): Promise<void> {
+  private _publicar(lista: ListaNatal | null): void {
+    this.lista = lista && listaSoFutura(lista, new Date());
+    this.carregada.emit(lista);
+    this._cdr.markForCheck();
+  }
+
+  /** Navegação dentro do site: não há HTML prerenderizado para reler. */
+  private async _baixar(): Promise<ListaNatal | null> {
     try {
       const res = await fetch('/natal-lista.json');
-      if (!res.ok) return;
-      this.lista = this._porNomeDoEstado(await res.json());
-      this._cdr.markForCheck();
-    } catch { /* sem a lista, a busca da página continua funcionando */ }
+      return res.ok ? this._porNomeDoEstado(await res.json()) : null;
+    } catch { return null; } // sem a lista, a página usa a API
   }
 
   /** O arquivo vem ordenado por sigla; na tela, a ordem é a do nome do estado. */

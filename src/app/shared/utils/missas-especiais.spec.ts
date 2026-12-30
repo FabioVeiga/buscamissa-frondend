@@ -1,5 +1,5 @@
 import {
-  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, dataPadrao, eventoAtivo, missasEspeciaisNaData, termoBuscaNome
+  EVENTO_NATAL, dataConsultavel, situacaoData, dataIsoDoEvento, eventoAtivo, missasEspeciaisNaData, termoBuscaNome
 } from './missas-especiais';
 
 const d = (s: string) => new Date(`${s}T12:00:00`);
@@ -25,11 +25,10 @@ describe('missas-especiais', () => {
     expect(eventoAtivo(EVENTO_NATAL, d('2027-01-02'))).toBeFalse();
   });
 
-  it('data passada não é consultável e a padrão pula para a próxima', () => {
+  it('data passada não é consultável; a próxima é', () => {
     const agora = d('2026-12-26');
     expect(dataConsultavel('2026-12-24', agora)).toBeFalse();
     expect(dataConsultavel('2026-12-31', agora)).toBeTrue();
-    expect(dataPadrao(EVENTO_NATAL, agora).chave).toBe('12-31');
   });
 
   it('01/01 em 01/12 é futura (não encerrada); 24/12 em 26/12 é passada', () => {
