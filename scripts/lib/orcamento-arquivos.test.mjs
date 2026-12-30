@@ -197,6 +197,6 @@ test('medirDist separa bytes fixos e a média por página de cidade e de paróqu
   assert.deepEqual(medirDist(dir), { arquivos: 5, bytes: 72, cidades: 2, paroquias: 1, fixos: 2, bytesFixos: 12, bytesPorCidade: 15, bytesPorParoquia: 30 });
 });
 
-test('estimativa de distribuição do build de 30/12: 4.650 arquivos → ~196 s', () => {
-  assert.equal(Math.round(estimarDistribuicao(4650)), 196);
+test('estimativa de distribuição do build de 30/12: 4.650 arquivos → 107 s medidos', () => {
+  assert.equal(Math.round(estimarDistribuicao(4650)), 107);
 });
