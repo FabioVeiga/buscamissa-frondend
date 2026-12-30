@@ -13,9 +13,8 @@ import { join } from 'node:path';
 
 /**
  * Rede de segurança do guard (ver o histórico em `verificar-dist-size.mjs`). Com a folga
- * de 150, o dist esperado vai até 4.650 arquivos (~196 s estimados, teto de 200 s); acima
- * de ~4.708 arquivos quem barra é o guard de tempo. Só sobe com medição nova do tempo
- * real de distribuição nos logs do Actions.
+ * de 150, o dist esperado vai até 4.850 arquivos (~122 s estimados, teto de 200 s). Só
+ * sobe com medição nova do tempo real de distribuição nos logs do Actions.
  *
  * Histórico:
  *   - 4.200 — até 16/12/2026.
@@ -37,20 +36,24 @@ import { join } from 'node:path';
  *             obrigatórias e o build parou (run 52182115989, tentativa 2). Medição usada:
  *             4.500 arquivos → 92 s reais (27/12). Cerca de 60 cidades a mais consomem a
  *             sobra; o próximo passo é rever o modelo de tempo ou a hospedagem.
+ *   - 5.000 — 30/12/2026: com 3.091 cidades sobravam 1.165 vagas para 1.174 paróquias
+ *             obrigatórias e o build parou (run 52836995581, tentativa 2). Medição usada:
+ *             4.650 arquivos → 107 s reais (mesma run, tentativa 1), contra ~196 s
+ *             estimados; o modelo de tempo passou a ancorar nessa medição.
  */
-export const MAX_FILES = 4800;
+export const MAX_FILES = 5000;
 
 /** Tamanho máximo do dist aceito pelo guard (ver o histórico em `verificar-dist-size.mjs`). */
 export const LIMITE_MB = 220;
 
 /**
- * Tempo estimado de distribuição no Azure. Ancorado na medição de 31/08 e 02/09 (3.276
- * arquivos → 94 s de média) e extrapolado pela inclinação observada, em vez de multiplicar
+ * Tempo estimado de distribuição no Azure. Ancorado na medição de 30/12/2026 (4.650
+ * arquivos → 107 s, a maior das medições recentes) e extrapolado pela inclinação observada, em vez de multiplicar
  * a contagem crua — o deploy tem um custo fixo que a multiplicação simples ignoraria.
  */
 export const SEGUNDOS_POR_ARQUIVO = 0.074;
-export const ARQUIVOS_ANCORA = 3276;
-export const SEGUNDOS_ANCORA = 94;
+export const ARQUIVOS_ANCORA = 4650;
+export const SEGUNDOS_ANCORA = 107;
 export function estimarDistribuicao(arquivos) {
   return SEGUNDOS_ANCORA + (arquivos - ARQUIVOS_ANCORA) * SEGUNDOS_POR_ARQUIVO;
 }

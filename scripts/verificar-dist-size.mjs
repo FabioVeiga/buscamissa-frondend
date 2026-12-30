@@ -58,6 +58,7 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 //   3.276 arquivos →  95 s  · deploy OK                                (31/08)
 //   3.276 arquivos →  93 s  · deploy OK                                (02/09)
 //   4.050 arquivos → 107 s  · deploy OK                                (19/11)
+//   4.650 arquivos → 107 s  · deploy OK                                (30/12)
 //   6.050 arquivos → 298,8 s · "Failure during content distribution"   (14/08)
 //
 // Inclinação entre os pontos conhecidos: (298,8 − 94) / (6.050 − 3.276) ≈ 0,074 s por
@@ -69,9 +70,9 @@ const LIMITE_BYTES = LIMITE_MB * 1024 * 1024;
 // 3.425 arquivos, que o barraram em 02/09, projetam ~105 s — um terço do orçamento.
 //
 // TETO_DISTRIBUICAO_S = 200 s deixa 100 s de margem contra o timeout de 300 s, o que
-// absorve um Azure bem mais lento que o medido. Pelo modelo, 200 s equivalem a ~4.700
-// arquivos; MAX_FILES = 4.800 deixa o dist esperado (até 4.650, com a folga) dentro disso,
-// e acima de ~4.708 arquivos quem barra é este teto de tempo.
+// absorve um Azure bem mais lento que o medido. Desde 30/12/2026 o modelo ancora em
+// 4.650 arquivos = 107 s; MAX_FILES = 5.000 deixa o dist esperado (até 4.850, com a
+// folga) em ~122 s.
 //
 // ATENÇÃO ao subir estes números: só com medição nova, do tempo real de distribuição nos
 // logs do Actions. Nunca "para caber" — reduzir o escopo de prerender de cidades ou

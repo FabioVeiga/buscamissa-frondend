@@ -50,9 +50,9 @@ test('regressão (dez/2026): mais cidades que o teto antigo de 1.900 não zera a
     gsc: [{ periodo: P1, caminho: '/paroquia/sp/cidade-1/p', impressoes: 9, cliques: 1 }, { periodo: P2, caminho: '/paroquia/sp/cidade-1/p', impressoes: 9, cliques: 1 }],
     gscCidades: [{ caminho: '/missas/sp/cidade-2', cliques: 20 }],
   }));
-  assert.equal(r.relatorio.teto, 1208);
+  assert.equal(r.relatorio.teto, 1408);
   assert.equal(r.relatorio.obrigatorias, 2);
-  assert.equal(r.relatorio.vagas, 1206);
+  assert.equal(r.relatorio.vagas, 1406);
 });
 
 test('as vagas são o teto do build menos as obrigatórias que o seletor V8 garante', () => {
