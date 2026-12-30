@@ -40,6 +40,21 @@ import { join } from 'node:path';
  */
 export const MAX_FILES = 4800;
 
+/** Tamanho máximo do dist aceito pelo guard (ver o histórico em `verificar-dist-size.mjs`). */
+export const LIMITE_MB = 220;
+
+/**
+ * Tempo estimado de distribuição no Azure. Ancorado na medição de 31/08 e 02/09 (3.276
+ * arquivos → 94 s de média) e extrapolado pela inclinação observada, em vez de multiplicar
+ * a contagem crua — o deploy tem um custo fixo que a multiplicação simples ignoraria.
+ */
+export const SEGUNDOS_POR_ARQUIVO = 0.074;
+export const ARQUIVOS_ANCORA = 3276;
+export const SEGUNDOS_ANCORA = 94;
+export function estimarDistribuicao(arquivos) {
+  return SEGUNDOS_ANCORA + (arquivos - ARQUIVOS_ANCORA) * SEGUNDOS_POR_ARQUIVO;
+}
+
 /**
  * Margem que o teto dinâmico de paróquias reserva abaixo de MAX_FILES. Absorve o
  * crescimento de cidades entre o prebuild e o próximo ciclo de demanda e a variação de
@@ -143,24 +158,50 @@ export function medirDiretorio(dir) {
  * número a comparar com ARQUIVOS_FIXOS quando a margem real diverge da projetada.
  */
 export function medirFixos(dir) {
-  const { arquivos } = medirDiretorio(dir);
-  const cidades = contarPaginas(join(dir, 'missas'), 2);
-  const paroquias = contarPaginas(join(dir, 'paroquia'), 3);
-  return { arquivos, cidades, paroquias, fixos: arquivos - cidades - paroquias };
+  const { arquivos, cidades, paroquias, fixos } = medirDist(dir);
+  return { arquivos, cidades, paroquias, fixos };
 }
 
-/** `index.html` exatamente `niveis` diretórios abaixo de `base` (0 se não existir). */
-function contarPaginas(base, niveis) {
+/**
+ * `medirFixos` mais os bytes: total, dos fixos e a média por página de cidade e de
+ * paróquia. É com isso que o gerador de demanda projeta o tamanho do próximo dist.
+ */
+export function medirDist(dir) {
+  const { arquivos, bytes } = medirDiretorio(dir);
+  const cidades = medirPaginas(join(dir, 'missas'), 2);
+  const paroquias = medirPaginas(join(dir, 'paroquia'), 3);
+  return {
+    arquivos,
+    bytes,
+    cidades: cidades.paginas,
+    paroquias: paroquias.paginas,
+    fixos: arquivos - cidades.paginas - paroquias.paginas,
+    bytesFixos: bytes - cidades.bytes - paroquias.bytes,
+    bytesPorCidade: cidades.paginas ? cidades.bytes / cidades.paginas : 0,
+    bytesPorParoquia: paroquias.paginas ? paroquias.bytes / paroquias.paginas : 0,
+  };
+}
+
+/** `index.html` exatamente `niveis` diretórios abaixo de `base` (zero se não existir). */
+function medirPaginas(base, niveis) {
   let entradas;
   try {
     entradas = readdirSync(base, { withFileTypes: true });
   } catch {
-    return 0;
+    return { paginas: 0, bytes: 0 };
   }
-  if (niveis === 0) return entradas.some((e) => e.isFile() && e.name === 'index.html') ? 1 : 0;
-  return entradas
-    .filter((e) => e.isDirectory())
-    .reduce((total, e) => total + contarPaginas(join(base, e.name), niveis - 1), 0);
+  if (niveis === 0) {
+    const tem = entradas.some((e) => e.isFile() && e.name === 'index.html');
+    return tem ? { paginas: 1, bytes: statSync(join(base, 'index.html')).size } : { paginas: 0, bytes: 0 };
+  }
+  const total = { paginas: 0, bytes: 0 };
+  for (const e of entradas) {
+    if (!e.isDirectory()) continue;
+    const sub = medirPaginas(join(base, e.name), niveis - 1);
+    total.paginas += sub.paginas;
+    total.bytes += sub.bytes;
+  }
+  return total;
 }
 
 /** Arquivos que o dist terá: uma página por cidade e por paróquia, mais os fixos. */

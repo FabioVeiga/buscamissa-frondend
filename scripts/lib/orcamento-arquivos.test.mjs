@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ARQUIVOS_FIXOS, avaliarMargem, FOLGA_ARQUIVOS, margemNaReversao, MAX_FILES, medirDiretorio, medirFixos, projetarArquivos, tetoParoquias, VARIAVEL_EXCECAO_MARGEM } from './orcamento-arquivos.mjs';
+import { ARQUIVOS_FIXOS, avaliarMargem, FOLGA_ARQUIVOS, margemNaReversao, MAX_FILES, estimarDistribuicao, medirDiretorio, medirDist, medirFixos, projetarArquivos, tetoParoquias, VARIAVEL_EXCECAO_MARGEM } from './orcamento-arquivos.mjs';
 
 // Teto vigente até 16/12/2026: os casos de builds antigos reproduzem as contas da época.
 const MAX_ANTERIOR = 4200;
@@ -185,4 +185,18 @@ test('build de produção de 21/12 (PR #342): 1.286 paróquias + 2.726 cidades +
 test('dados de 24/12/2026 (2.867 cidades): 1.156 obrigatórias não cabiam em 4.550 e cabem no teto atual', () => {
   assert.equal(tetoParoquias({ cidades: 2867, maxArquivos: MAX_DEZ_2026 }), 1139);
   assert.ok(tetoParoquias({ cidades: 2867 }) >= 1156);
+});
+
+test('medirDist separa bytes fixos e a média por página de cidade e de paróquia', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dist-'));
+  writeFileSync(join(dir, 'main.js'), 'x'.repeat(7));
+  for (const [rota, n] of [['missas/sp/a', 10], ['missas/sp/b', 20], ['paroquia/sp/a/p', 30], ['missas/sp', 5]]) {
+    mkdirSync(join(dir, rota), { recursive: true });
+    writeFileSync(join(dir, rota, 'index.html'), 'x'.repeat(n));
+  }
+  assert.deepEqual(medirDist(dir), { arquivos: 5, bytes: 72, cidades: 2, paroquias: 1, fixos: 2, bytesFixos: 12, bytesPorCidade: 15, bytesPorParoquia: 30 });
+});
+
+test('estimativa de distribuição do build de 30/12: 4.650 arquivos → ~196 s', () => {
+  assert.equal(Math.round(estimarDistribuicao(4650)), 196);
 });

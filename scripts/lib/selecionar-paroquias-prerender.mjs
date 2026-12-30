@@ -69,7 +69,7 @@ export const CEPS_COM_CITACAO_EXTERNA = [
 /**
  * Arquivo versionado com a ordem de DEMANDA das paróquias do "resto" (impressões no
  * Search Console). Gerado fora do build por `scripts/atualizar-demanda-paroquias.mjs`,
- * que aplica as regras de entrada/saída (margem, permanência mínima, teto de trocas).
+ * que aplica as regras de entrada.
  * O build só LÊ — dois builds do mesmo cache e do mesmo arquivo selecionam o mesmo
  * conjunto.
  */
@@ -112,8 +112,8 @@ export const LIMITE_DESCARTE_PROTECAO = 0.02;
  *     protegidas: [{ chave, cliques }] }
  *
  * REGENERAÇÃO CONJUNTA: este arquivo e `ARQUIVO_DEMANDA` são gerados no MESMO ciclo,
- * com o Search Console terminando no mesmo dia e o sitemap publicado daquele dia —
- * `atualizar-demanda-paroquias.mjs` e depois `gerar-protecao-prerender.mjs`. O build
+ * com o Search Console terminando no mesmo dia e o sitemap publicado daquele dia, por
+ * `atualizar-demanda-paroquias.mjs`. O build
  * avisa se as janelas envelhecerem ou se afastarem (ver `avaliarJanelas`).
  */
 export const ARQUIVO_PROTECAO = join('scripts', 'data', 'prerender-protecao.json');
@@ -185,7 +185,6 @@ export function elegiveisParaPrerender(lista) {
  *     Google desce, então uma cidade sem nenhuma paróquia assada é um galho morto.
  *  2. CITAÇÃO EXTERNA — ver CEPS_COM_CITACAO_EXTERNA.
  *
- * Também usada pelo gerador do arquivo de demanda, para saber quantas vagas sobram.
  */
 export function camadasFixas(elegiveis) {
   const melhorPorCidade = new Map();
@@ -239,6 +238,29 @@ export function selecionarParoquias(lista, { demanda = null, teto = MAX_PAROQUIA
 }
 
 /**
+ * Camadas que o V8 GARANTE (1–3 de `selecionarParoquiasV8`), sem repetição e na ordem.
+ * Também usada pelo gerador do arquivo de demanda: as vagas dele são o teto menos
+ * `obrigatorias.length`. Se cada lado fizesse a própria conta, os dois divergiriam — foi
+ * o que zerou as vagas em dez/2026 (o gerador contava uma paróquia para CADA cidade).
+ */
+export function camadasObrigatoriasV8(elegiveis, protecao) {
+  const porChave = new Map(elegiveis.map((p) => [chaveParoquia(p), p]));
+  const cidadesPiso = new Set([...CAPITAIS, ...(protecao.cidadesComDemanda ?? [])]);
+  const { piso: pisoCompleto } = camadasFixas(elegiveis);
+  const piso = pisoCompleto.filter((p) =>
+    cidadesPiso.has(`${String(p.uf).toLowerCase()}/${p.cidadeSlug}`),
+  );
+  // Citação recalculada contra o piso ESTREITO: a citada que era a melhor da cidade saía
+  // da citação por já estar no piso completo e, sem isto, ficaria de fora das duas.
+  const noPiso = new Set(piso);
+  const porCitacao = elegiveis.filter(
+    (p) => !noPiso.has(p) && CEPS_COM_CITACAO_EXTERNA.includes(normalizarCep(p.igreja?.endereco?.cep)),
+  );
+  const protegidas = (protecao.protegidas ?? []).map((x) => porChave.get(x.chave)).filter(Boolean);
+  return { piso, porCitacao, obrigatorias: [...new Set([...piso, ...porCitacao, ...protegidas])] };
+}
+
+/**
  * Seleção V8 — o crescimento de cidades não pode consumir as vagas de paróquia nem
  * estourar o orçamento de arquivos, e nenhuma página com tráfego sai do prerender.
  *
@@ -261,29 +283,16 @@ export function selecionarParoquiasV8(lista, { protecao, demanda = null, teto })
   const elegiveis = elegiveisParaPrerender(lista);
   const porChave = new Map(elegiveis.map((p) => [chaveParoquia(p), p]));
 
-  const cidadesPiso = new Set([...CAPITAIS, ...(protecao.cidadesComDemanda ?? [])]);
-  const { piso: pisoCompleto } = camadasFixas(elegiveis);
-  const piso = pisoCompleto.filter((p) =>
-    cidadesPiso.has(`${String(p.uf).toLowerCase()}/${p.cidadeSlug}`),
-  );
-  // Citação recalculada contra o piso ESTREITO: a citada que era a melhor da cidade saía
-  // da citação por já estar no piso completo e, sem isto, ficaria de fora das duas.
-  const noPiso = new Set(piso);
-  const porCitacao = elegiveis.filter(
-    (p) => !noPiso.has(p) && CEPS_COM_CITACAO_EXTERNA.includes(normalizarCep(p.igreja?.endereco?.cep)),
-  );
+  const { piso, porCitacao, obrigatorias } = camadasObrigatoriasV8(elegiveis, protecao);
 
-  const escolhidas = [];
-  const vistas = new Set();
+  const escolhidas = [...obrigatorias];
+  const vistas = new Set(obrigatorias);
   const incluir = (p) => {
     if (p && !vistas.has(p)) {
       vistas.add(p);
       escolhidas.push(p);
     }
   };
-  piso.forEach(incluir);
-  porCitacao.forEach(incluir);
-  for (const { chave } of protecao.protegidas ?? []) incluir(porChave.get(chave));
 
   const essenciais = escolhidas.length;
   if (essenciais > teto) {

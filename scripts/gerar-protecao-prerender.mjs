@@ -13,9 +13,8 @@
  * ignoradas; caminhos repetidos, por exemplo um por dispositivo, são somados).
  * `--saida` é obrigatório: o arquivo versionado só muda quando alguém pede.
  *
- * Regeneração conjunta: rode logo depois de `atualizar-demanda-paroquias.mjs`, com a
- * mesma data final de Search Console e o sitemap publicado no mesmo dia (ver
- * ARQUIVO_PROTECAO em lib/selecionar-paroquias-prerender.mjs).
+ * O caminho normal é `atualizar-demanda-paroquias.mjs`, que gera este arquivo e o de
+ * demanda juntos. Use este script só para regenerar a proteção sozinha.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { montarProtecao } from './lib/protecao-prerender.mjs';
