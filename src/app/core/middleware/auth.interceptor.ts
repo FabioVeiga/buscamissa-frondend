@@ -4,11 +4,22 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 
+/**
+ * Leituras públicas de conteúdo (paróquia e cidade), que a API atende sem token.
+ * Vão sem Authorization de propósito: o cabeçalho obriga o navegador a mandar um
+ * OPTIONS antes do GET, e o Google chegava a parar entre os dois, deixando a
+ * página sem dados. Só inclua aqui rota que a API responde sem token (sem
+ * [Authorize]); caso contrário, a chamada passa a dar 401.
+ */
+const LEITURA_PUBLICA = /^v2\/igreja\/(paroquia|cidade)\//i;
+
 @Injectable()
 export class AuthInterceptor implements HttpInterceptor {
   private authService = inject(AuthService);
 
   intercept(req: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
+    if (req.method === 'GET' && LEITURA_PUBLICA.test(req.url)) return next.handle(req);
+
     // O JWT do usuário logado só tem papel Regular/Dono — só serve nas rotas
     // do Responsável Verificado (api/v1/responsavel) e no cadastro de igreja
     // (api/v1/Igreja, POST), que precisa saber se quem está criando é um
