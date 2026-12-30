@@ -58,7 +58,7 @@ describe('NatalListaComponent', () => {
   it('ordena os estados pelo nome, não pela sigla', () => {
     const uf = (sigla: string) => ({ ...LISTA.dias[0].ufs[0], uf: sigla });
     const el = criar({ ...LISTA, dias: [{ ...LISTA.dias[0], ufs: [uf('RO'), uf('RS')] }] });
-    expect([...el.querySelectorAll('summary')].map(s => s.textContent!.split('(')[0].trim()))
+    expect([...el.querySelectorAll('.nl__uf summary')].map(s => s.textContent!.split('(')[0].trim()))
       .toEqual(['Rio Grande do Sul', 'Rondônia']);
   });
 
@@ -77,6 +77,25 @@ describe('NatalListaComponent', () => {
     f.componentInstance.ngOnInit();
     expect(f.componentInstance.lista).toEqual(LISTA);
     expect(baixar).not.toHaveBeenCalled();
+  });
+
+  it('entrega a lista completa à página e deixa na tela só o que falta acontecer', async () => {
+    jasmine.clock().install();
+    jasmine.clock().mockDate(new Date('2026-12-31T12:00:00-03:00'));
+    try {
+      TestBed.configureTestingModule({
+        imports: [NatalListaComponent],
+        providers: [provideRouter([]), { provide: LISTA_NATAL_SERVIDOR, useValue: LISTA }],
+      });
+      const f = TestBed.createComponent(NatalListaComponent);
+      let recebida: ListaNatal | null | undefined;
+      f.componentInstance.carregada.subscribe(l => recebida = l);
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      expect(recebida).toEqual(LISTA);
+      expect([...f.nativeElement.querySelectorAll('.nl__hora')].map((e: any) => e.textContent.trim())).toEqual(['19h30 (Na capela)']);
+    } finally { jasmine.clock().uninstall(); }
   });
 
   it('sem Missas cadastradas não desenha a seção', () => {
